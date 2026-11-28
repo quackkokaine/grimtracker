@@ -230,8 +230,13 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpmapwrap{min-height:0;position:relative}
 /* blank out the corner where the embedded map shows its ads (banner along the bottom, video player bottom right) */
 .lpcover{position:absolute;z-index:2;background:#0d0e10;pointer-events:auto}
-.lpcover-strip{left:0;right:0;bottom:0;height:104px;border-top:1px solid var(--line)}
-.lpcover-box{right:0;bottom:0;width:min(420px,58%);height:min(270px,44%);border-top:1px solid var(--line);border-left:1px solid var(--line);border-top-left-radius:8px}
+.lpcover-strip{left:0;right:0;bottom:0;height:62px;border-top:1px solid var(--line)}
+.lpcover-box{right:0;bottom:0;width:min(330px,46%);height:min(196px,38%);border-top:1px solid var(--line);border-left:1px solid var(--line);border-top-left-radius:8px;display:grid;place-items:center}
+.lpcovlbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#4a4c52}
+.lpcover[data-tip]:hover::after{content:attr(data-tip);position:absolute;right:10px;bottom:calc(100% + 8px);width:min(300px,80vw);white-space:normal;background:#121315;border:1px solid var(--ember);color:#f1ece4;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.6);z-index:5;text-align:left;letter-spacing:0;text-transform:none}
+.lpcover-strip[data-tip]:hover::after{left:10px;right:auto}
+.lpadbtn{position:absolute;z-index:3;right:8px;bottom:8px;font-size:12px;padding:4px 9px;background:rgba(18,19,21,.92)}
+.lpmapwrap.ads .lpcover{display:none}
 .lpside{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding-right:4px}
 .lplist{min-height:0}
 .lpshr li.lpdone .lpn{color:var(--muted)}
@@ -533,7 +538,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
   </section>
   <p class="note lpstatus" id="lpStatus"></p>
   <section class="lpgrid">
-    <div class="lpmapwrap"><div class="lpcover lpcover-strip" aria-hidden="true"></div><div class="lpcover lpcover-box" aria-hidden="true"></div><iframe id="lpMap" title="Grimtools map of this area" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+    <div class="lpmapwrap"><div class="lpcover lpcover-strip" data-tip="This panel hides the ads on the Grimtools map so they don't distract you while you play. The ads still load behind it, so Grimtools still gets the ad views that pay for their free map."></div><div class="lpcover lpcover-box" data-tip="This panel hides the ads on the Grimtools map so they don't distract you while you play. The ads still load behind it, so Grimtools still gets the ad views that pay for their free map."><span class="lpcovlbl">Ads hidden</span></div><button type="button" class="btn sm ghost lpadbtn" id="lpAdBtn">Show ads</button><iframe id="lpMap" title="Grimtools map of this area" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
     <div class="lpside"><div id="lpShrines"></div><div class="lplist" id="lpList"></div></div>
   </section>
   <p class="note lpcredit">Map and area data: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools</a>. While Grim Dawn is running, the app reads your current location from the game (read-only). Otherwise it uses the map your character has explored, which the game saves as you play.</p>
@@ -2316,6 +2321,9 @@ const LivePlay=(()=>{
     catch(e){status("Live Play couldn't start: "+esc(e.message));return}
     tick();timer=setInterval(tick,2000);setInterval(drawStatus,5000);
   }
+  // the ad cover can be turned off (remembered)
+  const adBtn=()=>{const on=localStorage.getItem("gt-showads")==="1";$(".lpmapwrap").classList.toggle("ads",on);$("#lpAdBtn").textContent=on?"Hide ads":"Show ads"};
+  $("#lpAdBtn").onclick=()=>{try{localStorage.setItem("gt-showads",localStorage.getItem("gt-showads")==="1"?"0":"1")}catch(e){}adBtn()};adBtn();
   $("#lpPick").onchange=e=>{if(!e.target.value)return;st.area=e.target.value;st.auto=false;keep();draw();drawStatus()};
   $("#lpAuto").onclick=()=>{st.auto=true;if(st.lastAuto)st.area=st.lastAuto;keep();draw();drawStatus()};
   $("#lpList").onclick=e=>{const g=e.target.closest("[data-lpgo]");if(g){const m=GT.byMap[g.dataset.lpgo];const a=m&&m.sort((p,q)=>q.size-p.size)[0];if(a){st.area=a.id;st.auto=false;keep();draw();drawStatus()}return}
