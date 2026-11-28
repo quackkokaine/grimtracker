@@ -66,6 +66,14 @@ type gdLayout struct {
 	nameOff      uint32 // Region: name string
 }
 
+var dbg []string
+
+func dbgf(f string, a ...any) {
+	if len(dbg) < 60 {
+		dbg = append(dbg, fmt.Sprintf(f, a...))
+	}
+}
+
 type gdProc struct {
 	pid    uint32
 	h      syscall.Handle
@@ -86,6 +94,20 @@ type Where struct {
 	Pos    [3]float32 `json:"pos"`
 	Error  string     `json:"error,omitempty"`
 	Detail string     `json:"detail,omitempty"`
+}
+
+func whereDebug() any {
+	whereMu.Lock()
+	dbg = []string{}
+	whereMu.Unlock()
+	w := whereNow()
+	whereMu.Lock()
+	defer whereMu.Unlock()
+	lay := gdLayout{}
+	if whereP != nil {
+		lay = whereP.lay
+	}
+	return map[string]any{"where": w, "trail": dbg, "layout": fmt.Sprintf("%+v", lay)}
 }
 
 func whereNow() Where {
@@ -232,7 +254,9 @@ func (p *gdProc) read() (Where, error) {
 	if ge == 0 {
 		return Where{Error: "at the main menu"}, nil
 	}
+	dbgf("gameEngine=%x", ge)
 	pm, err := p.u64(ge + uint64(L.playerMgrOff))
+	dbgf("playerMgr=%x err=%v", pm, err)
 	if err != nil || pm == 0 {
 		return Where{Error: "no character loaded"}, nil
 	}
@@ -249,15 +273,22 @@ func (p *gdProc) read() (Where, error) {
 	if err != nil {
 		return Where{}, err
 	}
+	dbgf("vtable=%x fn=%x code=% x", vt, fn, code)
 	x, err := emulateGetter(p, code, pm)
+	dbgf("getter result=%x err=%v", x, err)
 	if err != nil {
 		return Where{Error: "unknown game build", Detail: err.Error()}, nil
 	}
 	id, err := p.u32(x + uint64(L.playerIDOff))
+	if raw, e2 := p.mem(x, 48); e2 == nil {
+		dbgf("result bytes=% x", raw)
+	}
+	dbgf("id=%d err=%v", id, err)
 	if err != nil || id == 0 {
 		return Where{Error: "no character loaded"}, nil
 	}
 	player, err := p.lookup(id)
+	dbgf("player=%x err=%v", player, err)
 	if err != nil || player == 0 {
 		return Where{Error: "no character loaded"}, nil
 	}
@@ -314,6 +345,7 @@ func (p *gdProc) lookup(id uint32) (uint64, error) {
 		h *= 0x100000001b3
 	}
 	b := h & mask
+	dbgf("om=%x end=%x vec=%x mask=%x bucket=%d", om, end, vec, mask, b)
 	pair, err := p.mem(vec+16*b, 16)
 	if err != nil {
 		return 0, err
@@ -331,6 +363,7 @@ func (p *gdProc) lookup(id uint32) (uint64, error) {
 		if err != nil {
 			return 0, err
 		}
+		dbgf("node %x key=%d val=%x", n, binary.LittleEndian.Uint32(node[16:]), binary.LittleEndian.Uint64(node[24:]))
 		if binary.LittleEndian.Uint32(node[16:]) == id {
 			return binary.LittleEndian.Uint64(node[24:]), nil
 		}

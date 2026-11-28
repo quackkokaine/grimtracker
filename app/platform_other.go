@@ -70,3 +70,5 @@ func whereNow() Where {
 	}
 	return Where{Error: "live location needs Windows"}
 }
+
+func whereDebug() any { return whereNow() }
