@@ -498,11 +498,12 @@ func learnLayout(gamePath, enginePath string, gameBase, engineBase uint64) (gdLa
 	L.gameEngine = gameBase + uint64(rva)
 
 	// ObjectManager singleton: mov rbx,[rip+disp] inside Singleton<ObjectManager>::Get
-	srva, sc, err := E.code("?Get@?$Singleton@VObjectManager@GAME@@@GAME@@SAPEAVObjectManager@2@XZ", 48)
+	// (the first static is the singleton's lock; the instance is what it returns: mov rax,[rip+disp]; test rax,rax)
+	srva, sc, err := E.code("?Get@?$Singleton@VObjectManager@GAME@@@GAME@@SAPEAVObjectManager@2@XZ", 0xA0)
 	if err != nil {
 		return bad("object manager")
 	}
-	if i := find(sc, []int{0x48, 0x8B, -1, -1, -1, -1, -1}); i >= 0 && (sc[i+2]&0xC7) == 0x05 {
+	if i := find(sc, []int{0x48, 0x8B, 0x05, -1, -1, -1, -1, 0x48, 0x85, 0xC0}); i >= 0 {
 		L.objMgrPtr = engineBase + uint64(srva) + uint64(i+7) + uint64(int64(int32(le32(sc, i+3))))
 	} else {
 		return bad("object manager pointer")
