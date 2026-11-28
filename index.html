@@ -2270,7 +2270,11 @@ const LivePlay=(()=>{
   /* this act's devotion shrines, lit up when you're close to one */
   const NEAR=75;  // map pixels, about 50 game units
   const anchor=(map,gx,gy)=>map==="a79"?[gx,gy]:(GT.entrance[map]||[gx,gy]);
-  function shrineSpot(s){const o=GT.objById["o"+s.id];if(!o)return null;const m=GT.maps[o.map];return{map:o.map,gx:m.x+o.x,gy:m.y+o.y}}
+  function shrineSpot(s){const o=GT.objById["o"+s.id];if(!o)return null;const m=GT.maps[o.map];
+    if(o.area===undefined){let ar=polyArea(GT.byMap[o.map],o.x,o.y);
+      if(!ar){let bd=1e18;for(const x of GT.byMap[o.map]||[])for(const ring of x.poly)for(const [px,py] of ring){const d=(px-o.x)**2+(py-o.y)**2;if(d<bd){bd=d;ar=x}}}
+      o.area=ar?ar.id:null}
+    return{map:o.map,gx:m.x+o.x,gy:m.y+o.y,area:o.area}}
   function currentAct(a){
     const sp=st.spot&&Date.now()-st.spot.at<15000?st.spot:null;
     let p=null;if(sp){const m=a?a.map:"a79";p=anchor(m,sp.gx,sp.gy)}else if(a){const m=GT.maps[a.map];p=anchor(a.map,m.x+a.x,m.y+a.y)}
@@ -2286,7 +2290,8 @@ const LivePlay=(()=>{
     const n=list.filter(s=>done[s.id]).length;
     box.innerHTML=`<details class="lpg lpshr" open><summary>${esc(GROUPS_ACT(act))} shrines <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
       const q=shrineSpot(s);const near=sp&&q&&q.map===mapNow&&Math.hypot(q.gx-sp.gx,q.gy-sp.gy)<NEAR;
-      return `<li class="${near?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${near?'<span class="lppill lpglow">You\'re here</span>':""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>"}
+      const here=near||(q&&a&&q.area===a.id);
+      return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>"}
   const GROUPS_ACT=g=>GROUP_NAMES[g]||g;
 
   function rowsFor(a){
