@@ -229,10 +229,10 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpmapwrap iframe{display:block;width:100%;height:100%;border:0}
 .lpmapwrap{min-height:0;position:relative}
 /* blank out the corner where the embedded map shows its ads (banner along the bottom, video player bottom right) */
-.lpcover{position:absolute;z-index:2;background:#0d0e10;pointer-events:auto}
-.lpcover-strip{left:0;right:0;bottom:0;height:62px;border-top:1px solid var(--line)}
-.lpcover-box{right:0;bottom:0;width:min(330px,46%);height:min(196px,38%);border-top:1px solid var(--line);border-left:1px solid var(--line);border-top-left-radius:8px;display:grid;place-items:center}
-.lpcovlbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#4a4c52}
+.lpcover{position:absolute;z-index:2;background:#000;pointer-events:auto}
+.lpcover-strip{left:431px;right:0;bottom:0;height:62px}
+.lpcover-box{right:0;bottom:0;width:min(330px,46%);height:min(196px,38%);display:grid;place-items:center}
+.lpcovlbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#2c2e33}
 .lpcover[data-tip]:hover::after{content:attr(data-tip);position:absolute;right:10px;bottom:calc(100% + 8px);width:min(300px,80vw);white-space:normal;background:#121315;border:1px solid var(--ember);color:#f1ece4;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.6);z-index:5;text-align:left;letter-spacing:0;text-transform:none}
 .lpcover-strip[data-tip]:hover::after{left:10px;right:auto}
 .lpadbtn{position:absolute;z-index:3;right:8px;bottom:8px;font-size:12px;padding:4px 9px;background:rgba(18,19,21,.92)}
@@ -1577,7 +1577,10 @@ const LivePlay=(()=>{
     const w=GT.maps.a79;let a=!ug&&w&&polyArea(GT.byMap.a79,gx-w.x,gy-w.y);if(a)return a;
     if(ug===false)return null;
     for(const m of Object.values(GT.maps)){if(m.id==="a79"||gx<m.x||gx>=m.x+m.w||gy<m.y||gy>=m.y+m.h)continue;a=polyArea(GT.byMap[m.id],gx-m.x,gy-m.y);if(a)return a}
-    return null}
+    // underground spot just outside every outline: the nearest area of the cave map it sits in
+    let best=null,bd=1e18;for(const m of Object.values(GT.maps)){if(m.id==="a79"||gx<m.x||gx>=m.x+m.w||gy<m.y||gy>=m.y+m.h)continue;
+      for(const ar of GT.byMap[m.id]||[])for(const ring of ar.poly)for(const [px,py] of ring){const d=(px+m.x-gx)**2+(py+m.y-gy)**2;if(d<bd){bd=d;best=ar}}}
+    return best}
   // level grid -> Grimtools pixels (fitted to the devotion shrines; fog cells cover 64 units, flipped in x)
   const toGlobal=(x,z)=>[1.40478439*x-1.38576947*z+15061.585+3930,1.42308466*x+1.40413672*z+21209.595-2034];
   const cellPoint=(lv,i)=>{const r=Math.floor(i/18),c=i%18;return toGlobal(lv[0]+((1-(c+.5)/18)-.5)*64,lv[1]+((r+.5)/18-.5)*64)};
@@ -1651,7 +1654,11 @@ const LivePlay=(()=>{
     const cells=regionCells[file];const key=file+"|"+(cells?cells.reduce((n,c)=>n+(c>0),0):0);
     if(key in areaCache)return areaCache[key];
     const votes={};for(let i=0;i<324;i++){if(cells&&cells.length===324&&!(cells[i]>0))continue;const [gx,gy]=cellPoint(lv,i);const a=areaAt(gx,gy,isUG(file));if(a)votes[a.id]=(votes[a.id]||0)+1}
-    const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];return areaCache[key]=best?GT.areas[best[0]]:null}
+    const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];if(best)return areaCache[key]=GT.areas[best[0]];
+    // caves and dungeons whose outlines Grimtools leaves rough: the cave map the level sits in
+    if(isUG(file)){const [gx,gy]=toGlobal(lv[0],lv[1]);const m=Object.values(GT.maps).filter(m=>m.id!=="a79"&&gx>=m.x&&gx<m.x+m.w&&gy>=m.y&&gy<m.y+m.h).sort((p,q)=>p.w*p.h-q.w*q.h)[0];
+      const a=m&&(GT.byMap[m.id]||[]).slice().sort((p,q)=>q.size-p.size)[0];if(a)return areaCache[key]=a}
+    return areaCache[key]=null}
   const normRegion=r=>{r=String(r||"").toLowerCase().replace(/\\/g,"/");if(LV[r])return r;if(LV["levels/"+r])return "levels/"+r;
     const base=r.split("/").pop().replace(/\.lvl$/,"");return Object.keys(LV).find(k=>k.split("/").pop().replace(/\.lvl$/,"")===base)||null};
   let liveSrc="",liveRegion="",gameMsg="";
@@ -1661,7 +1668,7 @@ const LivePlay=(()=>{
       const f=normRegion(w.region);liveRegion=w.region;if(!f){gameMsg="unknown region "+w.region;return false}
       // local position inside the 64-unit level (same orientation as the fog grid), else the region's main area
       const lv=LV[f],[px,,pz]=w.pos||[];let a=null;
-      if(lv&&isFinite(px)&&isFinite(pz)&&Math.abs(px-32)<48&&Math.abs(pz-32)<48){const [gx,gy]=toGlobal(lv[0]+32-px,lv[1]+pz-32);a=areaAt(gx,gy,isUG(f));st.spot={gx,gy,ug:isUG(f),at:Date.now()}}
+      if(lv&&isFinite(px)&&isFinite(pz)&&Math.abs(px-32)<200&&Math.abs(pz-32)<200){const [gx,gy]=toGlobal(lv[0]+32-px,lv[1]+pz-32);a=areaAt(gx,gy,isUG(f));st.spot={gx,gy,ug:isUG(f),at:Date.now()}}
       a=a||areaForRegion(f);gameMsg="";
       if(a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}}
       liveSrc="game";lastData=Date.now();drawShrines();return true}catch(e){gameMsg=e.message;return false}}
