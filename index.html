@@ -2137,7 +2137,7 @@ const LivePlay=(()=>{
     const n=new DataView(u8.buffer,u8.byteOffset,u8.byteLength).getUint32(0,true);
     const u=lz4loose(u8.subarray(4),n),v=new DataView(u.buffer,u.byteOffset,u.byteLength),td=new TextDecoder();
     let o=8;const cnt=v.getUint32(o,true);o+=4;const out=[];
-    for(let i=0;i<cnt&&o<u.length;i++){const nl=v.getUint32(o,true);o+=4;const file=td.decode(u.subarray(o,o+nl)).toLowerCase();o+=nl;
+    for(let i=0;i<cnt&&o<u.length;i++){const nl=v.getUint32(o,true);o+=4;const file=td.decode(u.subarray(o,o+nl)).toLowerCase().replace(/\\/g,"/");o+=nl;
       const dl=v.getUint32(o,true);o+=4;const nn=dl>=16?v.getUint32(o+8,true):0;
       out.push({file,cells:dl>=16+nn&&nn?u.slice(o+16,o+16+nn):null});o+=dl}
     return out}
@@ -2148,8 +2148,9 @@ const LivePlay=(()=>{
     const vote=(file,i)=>{const lv=LV[file];if(!lv)return;const [gx,gy]=cellPoint(lv,i);const a=areaAt(gx,gy);if(a){votes[a.id]=(votes[a.id]||0)+1;samples++}};
     if(prev){
       for(const r of regions){if(!r.cells)continue;const p=prev.cells.get(r.file);for(let i=0;i<r.cells.length;i++)if(r.cells[i]>0&&(!p||r.cells[i]>p[i]))vote(r.file,i)}
-      if(!samples&&regions[0]&&regions[0].file!==prev.front){const r=regions[0];if(r.cells)for(let i=0;i<r.cells.length;i++)if(r.cells[i]>0)vote(r.file,i)}
-    }else if(regions[0]&&regions[0].cells){const r=regions[0];for(let i=0;i<r.cells.length;i++)if(r.cells[i]>0)vote(r.file,i)}
+    }
+    // nothing newly uncovered: the game lists regions newest-loaded first, so the first explored one is where you are
+    if(!samples&&(!prev||(regions[0]&&regions[0].file!==prev.front))){const r=regions.find(r=>r.cells&&r.cells.some(c=>c>0)&&LV[r.file]);if(r)for(let i=0;i<r.cells.length;i++)if(r.cells[i]>0)vote(r.file,i)}
     prevFow[key]={front:regions[0]&&regions[0].file,cells:now};
     const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
     return best?GT.areas[best[0]]:null}
