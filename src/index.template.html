@@ -208,8 +208,8 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .livewin .applive,.livewin #charbar,.livewin #hallLink,.livewin #backLink{display:none!important}
 .livewin footer{display:none}
 .livewin header .tagline,.livewin header .sub{display:none}
-.livewin header img{height:44px;width:auto}
-.livewin header{padding-top:8px;padding-bottom:8px}
+.livewin header .hwrap{max-width:none;padding:10px 22px}
+.livewin header img{height:54px;width:auto}
 #liveView{max-width:none;padding:0 22px 18px}
 .lphead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 4px}
 .lplabel{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ember);font-weight:700}
@@ -218,10 +218,30 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpctl{display:flex;gap:8px;align-items:center}
 .lpctl select{background:#151618;border:1px solid var(--line);color:var(--bone);border-radius:6px;padding:7px 9px;font:inherit;font-size:14px;max-width:340px}
 .lpstatus{margin:4px 0 12px;display:flex;align-items:center;gap:8px}
-.lpgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:16px;align-items:start}
+.lpgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:16px;align-items:stretch;height:calc(100vh / var(--z) - 210px);min-height:380px}
+/* the Live Play window fills the screen exactly: header, title, then map and lists take the rest */
+.livewin body{height:calc(100vh / var(--z));min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.livewin #liveView{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;box-sizing:border-box}
+.livewin .lpgrid{flex:1;height:auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+.livewin .lpmapwrap,.livewin .lpside{min-height:0;height:100%}
+.livewin .lpcredit{margin:8px 0 0}
 .lpmapwrap{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d0e10}
-.lpmapwrap iframe{display:block;width:100%;height:calc(100vh - 230px);min-height:420px;border:0}
-.lplist{max-height:calc(100vh - 230px);min-height:420px;overflow:auto;padding-right:4px}
+.lpmapwrap iframe{display:block;width:100%;height:100%;border:0}
+.lpmapwrap{min-height:0}
+.lpside{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding-right:4px}
+.lplist{min-height:0}
+.lpshr li.lpdone .lpn{color:var(--muted)}
+.lpshr li.lpnear{background:rgba(214,150,60,.16);box-shadow:inset 0 0 0 1px rgba(240,179,94,.7),0 0 14px rgba(240,140,50,.35);animation:lpglow 1.6s ease-in-out infinite}
+@keyframes lpglow{50%{box-shadow:inset 0 0 0 1px rgba(255,200,120,.95),0 0 22px rgba(255,150,60,.6)}}
+.lppill{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:#d8d2c8;background:rgba(255,255,255,.05)}
+.lppill.lp-nemesis,.lppill.lp-boss{border-color:#a5473a;color:#ffb3a3;background:rgba(165,71,58,.2)}
+.lppill.lp-hero{border-color:#b48a2d;color:#f3d58c;background:rgba(180,138,45,.18)}
+.lppill.lp-quest{border-color:#4f6e9a;color:#b9cdee;background:rgba(79,110,154,.18)}
+.lppill.lpglow{border-color:#f0b35e;color:#ffd79a;background:rgba(240,179,94,.18)}
+.lpchips{display:flex;flex-wrap:wrap;gap:4px}
+.lpchip{font-size:12px;color:#d8d2c8;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line2)}
+.lpcave{border-bottom:1px solid var(--line2)}.lpcave:last-child{border-bottom:0}
+.lpgo{color:var(--ember);font-size:20px;line-height:1;margin-left:auto}
 .lpg{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,.02)}
 .lpg summary{cursor:pointer;padding:8px 12px;font-family:Cinzel;font-weight:700;font-size:15px;color:#efe8dd;display:flex;justify-content:space-between}
 .lpg summary span{font-family:"Alegreya Sans";color:var(--muted);font-weight:600}
@@ -233,7 +253,7 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpok{color:#7fc46a;font-size:12.5px}.lpno{color:#d98a52;font-size:12.5px}
 .lpdbg{color:var(--muted);font-size:12px;font-family:ui-monospace,Consolas,monospace}
 .lpcredit{margin-top:10px;font-size:12.5px}
-@media (max-width:900px){.lpgrid{grid-template-columns:1fr}.lpmapwrap iframe{height:55vh}.lplist{max-height:none}}
+@media (max-width:900px){.livewin body{height:auto;overflow:auto}.livewin .lpgrid{grid-template-rows:auto auto}.livewin .lpmapwrap{height:calc(60vh / var(--z))}.lpgrid{grid-template-columns:1fr;height:auto}.lpmapwrap iframe{height:calc(55vh / var(--z))}.lpside{overflow:visible}}
 .cavenote{margin-top:10px;padding:8px 11px;border:1px solid var(--line);border-left:3px solid var(--ember);border-radius:6px;background:rgba(255,255,255,.03);font-size:14px;color:var(--bone)}
 .cavenote a{white-space:nowrap}
 .mapwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -364,9 +384,11 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 
 @media (min-width:1700px){.hwrap,main,footer{max-width:1600px}}
 /* large monitors: scale the interface so text and controls aren't tiny, like a laptop at 125% */
-@media (min-width:2200px){html{zoom:1.25}}
-@media (min-width:2900px){html{zoom:1.5}}
-@media (min-width:3400px){html{zoom:1.75}}
+/* --z mirrors the zoom so full-height layouts can divide viewport units by it */
+:root{--z:1}
+@media (min-width:2200px){html{zoom:1.25}:root{--z:1.25}}
+@media (min-width:2900px){html{zoom:1.5}:root{--z:1.5}}
+@media (min-width:3400px){html{zoom:1.75}:root{--z:1.75}}
 footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-size:13px}
 
 @media (max-width:1080px){
@@ -508,7 +530,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
   <p class="note lpstatus" id="lpStatus"></p>
   <section class="lpgrid">
     <div class="lpmapwrap"><iframe id="lpMap" title="Grimtools map of this area" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
-    <div class="lplist" id="lpList"></div>
+    <div class="lpside"><div id="lpShrines"></div><div class="lplist" id="lpList"></div></div>
   </section>
   <p class="note lpcredit">Map and area data: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools</a>. While Grim Dawn is running, the app reads your current location from the game (read-only). Otherwise it uses the map your character has explored, which the game saves as you play.</p>
 </main>
@@ -746,6 +768,7 @@ const SHRINES=[
 /* in-game shrine UIDs (from Grimtools), used to match save data */
 const SHRINE_UID={"632":"C382F36C294166A083C1B0B41DE5A22A","673":"BBDECE59424160724ACA49A94B610510","687":"A04EB2D192436062CADC81B7E09244D8","701":"E5499FF58E4C3A0C161EECA3F69961A1","730":"9DAD78650645D99B7DE6EDB1C32E5F80","780":"9D0815032143B212C712F4B3D842894B","1153":"2E2C25ACCD4824BFDFCE9B9008E29EA9","1202":"3674D129C8426DBB432B21B3F6D64B10","1297":"0DC28D1D28476129EAEC298B04B86666","1368":"18866286004B485E97A4E6B0234D4DA1","1515":"9A81F42DA94CE12347AEE98B28D35045","1517":"61086CB1CF47D6AE4FA88D882DC65220","1538":"CDFD90862B4636D173590DBDFED86B3D","1820":"A8CB391D7141307AD4D4DE8A618DE494","1852":"539B71BE0B4DA70A45C3429D08317E50","1891":"CA1B042036492E67970265AA9CF5FB7E","1927":"83A9B0DFCD4AC84AE2E90EA5ABA4B2C5","1930":"3E6DAE8CEE476BA9226CB1B948186A7E","1954":"EB21C4EC1B4F37B3D24832B040CA2943","2036":"6FBF04F22A4204AFD97ACA86880FC90A","2072":"AE246E11034643C3251BB7862A004E33","2089":"42A15B9C974B3ECFE8DD9F9144C01889","6652":"EBD5AD8CAE4791AB58D82AB9E42CB9A3","6979":"3A947875F243E3AE4E46FF97D3F9EBA8","6998":"9D4DD881BF4F8252BE1734B7EA3DCFA8","7026":"595CC465AE49A3F7866F159BA43C6680","7401":"E5023C0E2A41E59A585B37874D7A6CAA","7406":"19752EB92040CEB28C4F12BD3E8AD867","7435":"32E4FA0BAF46C0074D8326A1BA29F8E4","7505":"47B8EDB79F4D0618BA6D93B02FCFB1F1","7546":"3A8F8549AC4AA58B669A7CB4116D2150","8588":"026890081844D18AFD1795AA76FDE323","8953":"B1922B052C43414751DF2D992187A04F","12204":"BA46A866C8472C7FB9BE9B8BFC7FA39B","12218":"169B72859C4C1E7A39F698904E008359","12268":"BDFAB18E2040026D9651FAACD7D6E4E9","12414":"1826070D254B267DBD9CF484D6F05544","79434":"2BDC6EBBA34E2A36D89DE0A92953535A","82655":"AECF41653B447730D311F3AA0C4AC79F","82664":"CBE360374841041F12A12394CF43C633","82676":"590F8402CF4A43578BD48B9A8D70486B","82738":"0D4709FE304727FCA53454B15D2864AF","82909":"40FAFF5B0A4786DF51D45A8BCE8FB601","83089":"F6AABED18949EC841B2B50A02966821E","84288":"AD09565C27422B44826640AB36387B9B","84310":"84B8A500B8477680A2581A8C38149C71","84359":"31029C40B34C4F49967D2F9598636308","87727":"2AB3A28EE34C2ADFFF3E59AF411B9175","88110":"ED734B918E49A1312BE34F90D7D222E1","89049":"576655FE984B93C873F31BB9543537AA","89278":"5B3F3E757144EE4C6030C4B29C9E7737","89467":"C0244224B8475A0D4C726BB37079D2A5","89776":"8D150A50BE4DAAED56B9398547564DAF","89871":"89ED13C61149447787E5C390FF07126A","90268":"36087FB4DB472EBE3120128F4BE917A5","90563":"DC084AD54E496805218BA78868D9096E","90834":"8EFBDE967E45A63186F8F588980B7290","90875":"C167824A9346AC0449F4A2AF42B25266","91142":"7D92E6B7934EF59944834A9A143B398A","91145":"F130148915401B81C11A3E9F44214129","91304":"1CE947967F455AB6B2EEB5A860470389","91463":"1C42E0543E456266C105F0894C320929","91486":"F6D2B6EFEE4892681011F195D9E344F6","91592":"5110A7CA4C40CB8E15D236B4BA729B2D","91897":"763A3C9D2444F602750BC2BAE51E3488","92197":"743A9F98C34147430FE2B2AA57AEDB9B"};
 const UID_TO_SHRINE=new Map(Object.entries(SHRINE_UID).map(([id,u])=>[u,+id]));
+const GROUP_NAMES={a1:"Act 1",a2:"Act 2",a3:"Act 3",a4:"Act 4",a5:"Act 5",a6:"Act 6",fg:"Forgotten Gods",foa:"Fangs of Asterkarn"};
 const GROUPS=[["a1","Act 1"],["a2","Act 2"],["a3","Act 3"],["a4","Act 4"],["a5","Act 5"],["a6","Act 6"],["fg","Forgotten Gods"],["foa","Fangs of Asterkarn"]];
 const DIFFS=[["normal","Normal"],["elite","Elite"],["ultimate","Ultimate"]];
 const EXP_LABEL={AoM:"AoM",FG:"FG",FoA:"FoA"};
@@ -1522,12 +1545,18 @@ const LivePlay=(()=>{
       chests:"chest",troves:"trove",roguelikeChests:"roguelike",loreNotes:"lore",rifts:"rift",totems:"totem",rogueDungeons:"dungeon",merchants:"npc",
       smiths:"npc",smugglers:"npc",spiritGuides:"npc",inventors:"npc",illusionists:"npc",ascensionAltars:"npc",cauldrons:"npc",repairSites:"npc",detonationSites:"npc"};
     for(const [k,ty] of Object.entries(KEEP))for(const [oid,o] of Object.entries(W.mapObjects[k]||{})){const a=areas[o.mapAreaId];if(!a)continue;
-      a.objs.push({t:ty,id:oid,n:nm(o.tag),k:o.type||"",d:o.difficulty&&o.difficulty.length<3?o.difficulty:null,prof:o.professionTag?nm(o.professionTag):""})}
+      a.objs.push({t:ty,id:oid,x:o.x,y:o.y,map:a.map,n:nm(o.tag),k:o.type||"",d:o.difficulty&&o.difficulty.length<3?o.difficulty:null,prof:o.professionTag?nm(o.professionTag):""})}
     const TR=W.mapTransitions||{};
     for(const [tid,t] of Object.entries(TR)){const a=polyArea(byMap[t.mapId],t.x,t.y);if(!a)continue;
       if(t.initiallyHidden)a.objs.push({t:"secret",id:tid,n:nm(t.tag)||"Hidden passage"});
       for(const d of t.to||[]){const m=TR[d]&&TR[d].mapId;if(m&&m!==t.mapId&&maps[m]&&!a.caves.find(c=>c.map===m))a.caves.push({map:m,id:tid,n:maps[m].name,hidden:!!t.initiallyHidden})}}
-    GT={maps,areas,byMap};
+    // where each cave or dungeon opens onto the world: shrines and the player inside one count as being there
+    const entrance={},adj={};
+    for(const t of Object.values(TR))for(const d of t.to||[]){const m=TR[d]&&TR[d].mapId;if(m&&m!==t.mapId)(adj[m]=adj[m]||[]).push(t)}
+    for(const m of Object.keys(maps)){if(m==="a79")continue;const seen=new Set([m]);let q=[m];
+      for(let k=0;k<8&&q.length&&!entrance[m];k++){const nq=[];for(const x of q)for(const t of adj[x]||[]){if(t.mapId==="a79"){entrance[m]=[maps.a79.x+t.x,maps.a79.y+t.y];break}if(!seen.has(t.mapId)){seen.add(t.mapId);nq.push(t.mapId)}}q=nq}}
+    const objById={};for(const a of Object.values(areas))for(const o of a.objs)objById[o.id]=o;
+    GT={maps,areas,byMap,entrance,objById};
   }
   const inPoly=(poly,x,y)=>{let c=false;for(const ring of poly)for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];
     if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
@@ -1623,10 +1652,10 @@ const LivePlay=(()=>{
       const f=normRegion(w.region);liveRegion=w.region;if(!f){gameMsg="unknown region "+w.region;return false}
       // local position inside the 64-unit level (same orientation as the fog grid), else the region's main area
       const lv=LV[f],[px,,pz]=w.pos||[];let a=null;
-      if(lv&&isFinite(px)&&isFinite(pz)&&Math.abs(px-32)<48&&Math.abs(pz-32)<48){const [gx,gy]=toGlobal(lv[0]+32-px,lv[1]+pz-32);a=areaAt(gx,gy,isUG(f))}
+      if(lv&&isFinite(px)&&isFinite(pz)&&Math.abs(px-32)<48&&Math.abs(pz-32)<48){const [gx,gy]=toGlobal(lv[0]+32-px,lv[1]+pz-32);a=areaAt(gx,gy,isUG(f));st.spot={gx,gy,ug:isUG(f),at:Date.now()}}
       a=a||areaForRegion(f);gameMsg="";
       if(a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}}
-      liveSrc="game";lastData=Date.now();return true}catch(e){gameMsg=e.message;return false}}
+      liveSrc="game";lastData=Date.now();drawShrines();return true}catch(e){gameMsg=e.message;return false}}
 
   /* which character is being played: the one whose fog file changed last */
   let watch=[];  // {char, diff, path, mtime}
@@ -1659,7 +1688,7 @@ const LivePlay=(()=>{
   /* screen */
   const NUM=id=>String(id).replace(/^\D+/,"");
   const GTMAP="https://www.grimtools.com/map/";
-  const GROUPS=[["shrine","Devotion shrines"],["superboss","Superbosses"],["boss","Bosses & heroes"],["bounty","Bounty targets"],["secret","Secret passages"],
+  const GROUPS=[["superboss","Superbosses"],["boss","Bosses & heroes"],["bounty","Bounty targets"],["secret","Secret passages"],
     ["lever","Levers & switches"],["oneshot","One-time chests"],["locked","Locked chests"],["chest","Chests"],["trove","Treasure troves"],
     ["roguelike","Shattered chests"],["lore","Lore notes"],["rift","Rifts"],["totem","Monster totems"],["dungeon","Roguelike dungeons"],["npc","Merchants & services"]];
   const OPEN=new Set(["shrine","superboss","boss","secret","oneshot","lore","locked"]);
@@ -1667,21 +1696,46 @@ const LivePlay=(()=>{
   function drawStatus(){const f=st.following;if(!f)return;const ago=lastData?Math.max(0,Math.round((Date.now()-lastData)/1000)):null;
     const src=liveSrc==="game"?`live from the game <span class="lpdbg">${esc(liveRegion.replace(/^.*[\\/]/,""))}</span>`:`from your explored map${ago!=null?`, saved ${ago<90?ago+"s":Math.round(ago/60)+" min"} ago`:""}${gameMsg&&gameMsg!=="Grim Dawn is not running"?` <span class="lpdbg">(live: ${esc(gameMsg)})</span>`:""}`;
     status(`<span class="dot ok"></span>Following <b>${esc(f.name)}</b> · ${esc(f.diff)} · ${src}${st.auto?"":" · <b>pinned</b>"}`)}
+  /* this act's devotion shrines, lit up when you're close to one */
+  const NEAR=75;  // map pixels, about 50 game units
+  const anchor=(map,gx,gy)=>map==="a79"?[gx,gy]:(GT.entrance[map]||[gx,gy]);
+  function shrineSpot(s){const o=GT.objById["o"+s.id];if(!o)return null;const m=GT.maps[o.map];return{map:o.map,gx:m.x+o.x,gy:m.y+o.y}}
+  function currentAct(a){
+    const sp=st.spot&&Date.now()-st.spot.at<15000?st.spot:null;
+    let p=null;if(sp){const m=a?a.map:"a79";p=anchor(m,sp.gx,sp.gy)}else if(a){const m=GT.maps[a.map];p=anchor(a.map,m.x+a.x,m.y+a.y)}
+    if(!p)return null;let best=null,bd=1e15;
+    for(const s of SHRINES){const q=shrineSpot(s);if(!q)continue;const [x,y]=anchor(q.map,q.gx,q.gy);const d=(x-p[0])**2+(y-p[1])**2;if(d<bd){bd=d;best=s}}
+    return best&&best.g}
+  function drawShrines(){
+    const a=GT&&st.area&&GT.areas[st.area],box=$("#lpShrines");if(!box)return;
+    const act=currentAct(a);if(!act){box.innerHTML="";return}
+    const c=S.chars.find(x=>st.following&&x.id===st.following.id),dk=st.following?st.following.diff.toLowerCase():"normal";
+    const done=c&&c.done&&c.done[dk]||{};const list=SHRINES.filter(s=>s.g===act);
+    const sp=st.spot&&Date.now()-st.spot.at<15000?st.spot:null;const mapNow=a&&a.map;
+    const n=list.filter(s=>done[s.id]).length;
+    box.innerHTML=`<details class="lpg lpshr" open><summary>${esc(GROUPS_ACT(act))} shrines <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
+      const q=shrineSpot(s);const near=sp&&q&&q.map===mapNow&&Math.hypot(q.gx-sp.gx,q.gy-sp.gy)<NEAR;
+      return `<li class="${near?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${near?'<span class="lppill lpglow">You\'re here</span>':""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>"}
+  const GROUPS_ACT=g=>GROUP_NAMES[g]||g;
+
   function rowsFor(a){
     const c=S.chars.find(x=>st.following&&x.id===st.following.id),dk=st.following?st.following.diff.toLowerCase():"normal";
     const done=c&&c.done&&c.done[dk]||{};
     const by={};for(const o of a.objs)(by[o.t]=by[o.t]||[]).push(o);
     let h="";
     for(const [t,label] of GROUPS){const list=by[t];if(!list||!list.length)continue;
-      const grouped=[];const seen={};for(const o of list){const key=o.n+"|"+o.k+"|"+o.prof;if(seen[key]&&t!=="shrine"){seen[key].n2++;continue}const g={...o,n2:1};seen[key]=g;grouped.push(g)}
+      const grouped=[];const seen={};for(const o of list){const key=o.n+"|"+o.k+"|"+o.prof;if(seen[key]){seen[key].n2++;continue}const g={...o,n2:1};seen[key]=g;grouped.push(g)}
+      const RANK={Nemesis:0,Boss:1,Hero:2,Champion:3,Quest:4};if(t==="boss"||t==="bounty")grouped.sort((p,q)=>(RANK[p.k]??5)-(RANK[q.k]??5)||p.n.localeCompare(q.n));
       h+=`<details class="lpg"${OPEN.has(t)?" open":""}><summary>${label} <span>${list.length}</span></summary><ul>`+grouped.map(o=>{
         let tag=o.t==="boss"||o.t==="bounty"?o.k:o.t==="chest"?o.k:o.t==="npc"?o.prof:"";if(o.d)tag+=(tag?" · ":"")+o.d.map(x=>["","Normal","Elite","Ultimate"][x]).join("/")+" only";
-        const sh=o.t==="shrine"?(done[NUM(o.id)]?'<b class="lpok">✓ restored</b>':'<b class="lpno">not yet</b>'):"";
-        return `<li data-lpobj="${esc(o.id)}"><span class="lpn">${esc(o.n)}${o.n2>1?` <i>×${o.n2}</i>`:""}</span>${tag?`<span class="lpk">${esc(tag)}</span>`:""}${sh}</li>`}).join("")+"</ul></details>"}
-    if(a.caves.length)h+=`<details class="lpg" open><summary>Caves & dungeons here <span>${a.caves.length}</span></summary><ul>`+a.caves.map(cv=>{
+        const pill=(o.t==="boss"||o.t==="bounty")&&o.k?`<span class="lppill lp-${esc(o.k.toLowerCase())}">${esc(o.k)}</span>`:"";
+        if(pill)tag=o.d?o.d.map(x=>["","Normal","Elite","Ultimate"][x]).join("/")+" only":"";
+        return `<li data-lpobj="${esc(o.id)}"><span class="lpn">${esc(o.n)}${o.n2>1?` <i>×${o.n2}</i>`:""}</span>${tag?`<span class="lpk">${esc(tag)}</span>`:""}${pill}</li>`}).join("")+"</ul></details>"}
+    // caves and dungeons off this area (not shown when you're already inside one)
+    if(a.map==="a79"&&a.caves.length)h+=`<details class="lpg" open><summary>Caves & dungeons <span>${a.caves.length}</span></summary><ul>`+a.caves.map(cv=>{
       const inner=(GT.byMap[cv.map]||[]).flatMap(x=>x.objs);const n=t=>inner.filter(o=>o.t===t).length;
-      const bits=[["shrine","shrine"],["boss","boss"],["superboss","superboss"],["oneshot","one-time chest"],["lore","lore note"]].map(([t,w])=>{const k=n(t);return k?k+" "+w+(k>1?"s":""):""}).filter(Boolean).join(", ");
-      return `<li data-lpobj="${esc(cv.id)}"><span class="lpn">${esc(cv.n)}${cv.hidden?' <i>hidden</i>':""}</span>${bits?`<span class="lpk">${bits}</span>`:""}<button type="button" class="btn sm ghost" data-lpgo="${esc(cv.map)}">Show</button></li>`}).join("")+"</ul></details>";
+      const chips=[["shrine","shrine"],["superboss","superboss"],["boss","boss"],["oneshot","chest"],["lore","lore"]].map(([t,w])=>{const k=n(t);return k?`<span class="lpchip">${k} ${w}${k>1&&w!=="lore"?"s":""}</span>`:""}).join("");
+      return `<li class="lpcave" data-lpgo="${esc(cv.map)}" title="Show ${esc(cv.n)}"><span class="lpn">${esc(cv.n)}${cv.hidden?' <span class="lppill">secret</span>':""}</span><span class="lpchips">${chips}</span><span class="lpgo">›</span></li>`}).join("")+"</ul></details>";
     return h||'<p class="note">Nothing listed for this area.</p>'}
   function draw(){
     const a=GT&&st.area&&GT.areas[st.area];
@@ -1690,7 +1744,7 @@ const LivePlay=(()=>{
     $("#lpAuto").hidden=st.auto;$("#lpPick").value=st.area||"";
     if(!a){$("#lpList").innerHTML='<p class="note">Play a character and Live Play picks up the area you\'re in. You can also choose an area above.</p>';return}
     const src=GTMAP+"areas/"+NUM(a.id);if($("#lpMap").dataset.src!==src){$("#lpMap").dataset.src=src;$("#lpMap").src=src}
-    $("#lpList").innerHTML=rowsFor(a)}
+    $("#lpList").innerHTML=rowsFor(a);drawShrines()}
   function fillPicker(){
     const ow=GT.byMap.a79.slice().sort((p,q)=>p.name.localeCompare(q.name));
     const caves=Object.values(GT.areas).filter(a=>a.map!=="a79").sort((p,q)=>(GT.maps[p.map].name+p.name).localeCompare(GT.maps[q.map].name+q.name));

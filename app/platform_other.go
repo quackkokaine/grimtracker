@@ -66,7 +66,9 @@ type Where struct {
 // tests can fake the live location with GT_WHERE="Levels/Region0A002.lvl"
 func whereNow() Where {
 	if r := os.Getenv("GT_WHERE"); r != "" {
-		return Where{OK: true, Region: r}
+		w := Where{OK: true, Region: r}
+		fmt.Sscanf(os.Getenv("GT_WHERE_POS"), "%f,%f,%f", &w.Pos[0], &w.Pos[1], &w.Pos[2])
+		return w
 	}
 	return Where{Error: "live location needs Windows"}
 }
