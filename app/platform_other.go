@@ -54,3 +54,19 @@ func startDetached(exe string, args ...string) error {
 	c.Stdout, c.Stderr = os.Stdout, os.Stderr
 	return c.Start()
 }
+
+type Where struct {
+	OK     bool       `json:"ok"`
+	Region string     `json:"region,omitempty"`
+	Pos    [3]float32 `json:"pos"`
+	Error  string     `json:"error,omitempty"`
+	Detail string     `json:"detail,omitempty"`
+}
+
+// tests can fake the live location with GT_WHERE="Levels/Region0A002.lvl"
+func whereNow() Where {
+	if r := os.Getenv("GT_WHERE"); r != "" {
+		return Where{OK: true, Region: r}
+	}
+	return Where{Error: "live location needs Windows"}
+}

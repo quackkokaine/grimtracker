@@ -231,6 +231,7 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpn{flex:1;min-width:140px;color:var(--bone)}.lpn i{color:var(--muted);font-style:normal;font-size:13px}
 .lpk{color:var(--muted);font-size:12.5px}
 .lpok{color:#7fc46a;font-size:12.5px}.lpno{color:#d98a52;font-size:12.5px}
+.lpdbg{color:var(--muted);font-size:12px;font-family:ui-monospace,Consolas,monospace}
 .lpcredit{margin-top:10px;font-size:12.5px}
 @media (max-width:900px){.lpgrid{grid-template-columns:1fr}.lpmapwrap iframe{height:55vh}.lplist{max-height:none}}
 .cavenote{margin-top:10px;padding:8px 11px;border:1px solid var(--line);border-left:3px solid var(--ember);border-radius:6px;background:rgba(255,255,255,.03);font-size:14px;color:var(--bone)}
@@ -509,7 +510,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
     <div class="lpmapwrap"><iframe id="lpMap" title="Grimtools map of this area" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
     <div class="lplist" id="lpList"></div>
   </section>
-  <p class="note lpcredit">Map and area data: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools</a>. Your location comes from the map your character has explored, which Grim Dawn saves as you play, so it can trail you by up to a minute or so.</p>
+  <p class="note lpcredit">Map and area data: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools</a>. While Grim Dawn is running, the app reads your current location from the game (read-only). Otherwise it uses the map your character has explored, which the game saves as you play.</p>
 </main>
 
 <main id="fallenView" hidden>
@@ -1597,8 +1598,29 @@ const LivePlay=(()=>{
     // nothing newly uncovered: the game lists regions newest-loaded first, so the first explored one is where you are
     if(!samples&&(!prev||(regions[0]&&regions[0].file!==prev.front))){const r=regions.find(r=>r.cells&&r.cells.some(c=>c>0)&&LV[r.file]);if(r)for(let i=0;i<r.cells.length;i++)if(r.cells[i]>0)vote(r.file,i)}
     prevFow[key]={front:regions[0]&&regions[0].file,cells:now};
+    for(const r of regions)if(r.cells)regionCells[r.file]=r.cells;
     const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
     return best?GT.areas[best[0]]:null}
+
+  /* live location straight from the running game (the app reads it; nothing is changed in the game) */
+  const regionCells={};  // region file -> explored cells, from the last fog read
+  const areaCache={};
+  function areaForRegion(file){
+    const lv=LV[file];if(!lv)return null;
+    const cells=regionCells[file];const key=file+"|"+(cells?cells.reduce((n,c)=>n+(c>0),0):0);
+    if(key in areaCache)return areaCache[key];
+    const votes={};for(let i=0;i<324;i++){if(cells&&cells.length===324&&!(cells[i]>0))continue;const [gx,gy]=cellPoint(lv,i);const a=areaAt(gx,gy);if(a)votes[a.id]=(votes[a.id]||0)+1}
+    const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];return areaCache[key]=best?GT.areas[best[0]]:null}
+  const normRegion=r=>{r=String(r||"").toLowerCase().replace(/\\/g,"/");if(LV[r])return r;if(LV["levels/"+r])return "levels/"+r;
+    const base=r.split("/").pop().replace(/\.lvl$/,"");return Object.keys(LV).find(k=>k.split("/").pop().replace(/\.lvl$/,"")===base)||null};
+  let liveSrc="",liveRegion="",gameMsg="";
+  async function fromGame(){
+    try{const w=await(await appFetch("/api/where")).json();
+      if(!w.ok){gameMsg=w.error||"";return false}
+      const f=normRegion(w.region);liveRegion=w.region;if(!f){gameMsg="unknown region "+w.region;return false}
+      const a=areaForRegion(f);gameMsg="";
+      if(a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}}
+      liveSrc="game";lastData=Date.now();return true}catch(e){gameMsg=e.message;return false}}
 
   /* which character is being played: the one whose fog file changed last */
   let watch=[];  // {char, diff, path, mtime}
@@ -1615,14 +1637,15 @@ const LivePlay=(()=>{
   async function tick(){
     try{
       if(Date.now()-scanT>30000){scanT=Date.now();try{const x=appXhr("/api/state");if(x&&x.status===200)Object.assign(S,JSON.parse(x.responseText))}catch(e){}await scanChars()}
-      const w=pickWatch();if(!w){status("Waiting for a synced character with explored map data…");return}
+      const live=await fromGame();
+      const w=pickWatch();if(!w){if(!live)status("Waiting for a synced character with explored map data…");else drawStatus();return}
       const dir=w.path.replace(/\/map\.fow$/,"");
       const r=await appFetch(`/api/ls?root=saves&p=${encodeURIComponent(dir)}`);const f=r.ok&&(await r.json()).find(e=>e.name.toLowerCase()==="map.fow");
       const key=w.char.id+"|"+w.diff;
       if(f&&(f.mtime!==w.lastRead||!prevFow[key])){w.mtime=f.mtime;
         const b=await appFetch(`/api/read?root=saves&p=${encodeURIComponent(w.path)}`);if(b.ok){
-          const a=locate(key,parseFow(new Uint8Array(await b.arrayBuffer())));w.lastRead=f.mtime;lastData=f.mtime;
-          if(a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}else keep()}}}
+          const a=locate(key,parseFow(new Uint8Array(await b.arrayBuffer())));w.lastRead=f.mtime;if(!live){lastData=f.mtime;liveSrc="fog"}
+          if(!live&&a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}else keep()}}}
       st.following={name:w.char.name,diff:w.diff,id:w.char.id};drawStatus();
     }catch(e){status("Live Play hit a snag: "+esc(e.message))}
   }
@@ -1636,7 +1659,8 @@ const LivePlay=(()=>{
   const OPEN=new Set(["shrine","superboss","boss","secret","oneshot","lore","locked"]);
   function status(t){const e=$("#lpStatus");if(e)e.innerHTML=t}
   function drawStatus(){const f=st.following;if(!f)return;const ago=lastData?Math.max(0,Math.round((Date.now()-lastData)/1000)):null;
-    status(`<span class="dot ok"></span>Following <b>${esc(f.name)}</b> · ${esc(f.diff)}${ago!=null?` · map saved ${ago<90?ago+"s":Math.round(ago/60)+" min"} ago`:""}${st.auto?"":" · <b>pinned</b>"}`)}
+    const src=liveSrc==="game"?`live from the game <span class="lpdbg">${esc(liveRegion.replace(/^.*[\\/]/,""))}</span>`:`from your explored map${ago!=null?`, saved ${ago<90?ago+"s":Math.round(ago/60)+" min"} ago`:""}${gameMsg&&gameMsg!=="Grim Dawn is not running"?` <span class="lpdbg">(live: ${esc(gameMsg)})</span>`:""}`;
+    status(`<span class="dot ok"></span>Following <b>${esc(f.name)}</b> · ${esc(f.diff)} · ${src}${st.auto?"":" · <b>pinned</b>"}`)}
   function rowsFor(a){
     const c=S.chars.find(x=>st.following&&x.id===st.following.id),dk=st.following?st.following.diff.toLowerCase():"normal";
     const done=c&&c.done&&c.done[dk]||{};
@@ -1671,7 +1695,7 @@ const LivePlay=(()=>{
     status("Loading map data…");
     try{await loadGT();fillPicker();draw();status("Reading the game's world map…");await loadLevels();status("Looking for your character…")}
     catch(e){status("Live Play couldn't start: "+esc(e.message));return}
-    tick();timer=setInterval(tick,4000);setInterval(drawStatus,5000);
+    tick();timer=setInterval(tick,2000);setInterval(drawStatus,5000);
   }
   $("#lpPick").onchange=e=>{if(!e.target.value)return;st.area=e.target.value;st.auto=false;keep();draw();drawStatus()};
   $("#lpAuto").onclick=()=>{st.auto=true;if(st.lastAuto)st.area=st.lastAuto;keep();draw();drawStatus()};

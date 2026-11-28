@@ -42,7 +42,7 @@ const (
 )
 
 // Version of the app; build.sh publishes it in download/version.json for self-updates.
-var Version = "1.3.0"
+var Version = "1.4.0"
 
 // where the site and app updates come from (GT_SITE overrides it for testing)
 var SiteURL = func() string {
@@ -422,6 +422,7 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/open", apiOpen)
 	mux.HandleFunc("/api/update", apiUpdate)
 	mux.HandleFunc("/api/gt", apiGrimtools)
+	mux.HandleFunc("/api/where", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, whereNow()) })
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
