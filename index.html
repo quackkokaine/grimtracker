@@ -2088,8 +2088,11 @@ const LivePlay=(()=>{
     if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
   const polyArea=(list,x,y)=>(list||[]).find(a=>a.poly.length&&inPoly(a.poly,x,y))||null;
   // a point in Grimtools' global pixel frame -> area (overworld first, then cave and dungeon maps)
-  function areaAt(gx,gy){
-    const w=GT.maps.a79;let a=w&&polyArea(GT.byMap.a79,gx-w.x,gy-w.y);if(a)return a;
+  // underground levels (caves, dungeons) are drawn off to the side of the world map: only look in cave maps for them
+  const isUG=file=>/undergrounds|\/regionug_/.test(file);
+  function areaAt(gx,gy,ug){
+    const w=GT.maps.a79;let a=!ug&&w&&polyArea(GT.byMap.a79,gx-w.x,gy-w.y);if(a)return a;
+    if(ug===false)return null;
     for(const m of Object.values(GT.maps)){if(m.id==="a79"||gx<m.x||gx>=m.x+m.w||gy<m.y||gy>=m.y+m.h)continue;a=polyArea(GT.byMap[m.id],gx-m.x,gy-m.y);if(a)return a}
     return null}
   // level grid -> Grimtools pixels (fitted to the devotion shrines; fog cells cover 64 units, flipped in x)
@@ -2146,7 +2149,7 @@ const LivePlay=(()=>{
   function locate(key,regions){
     const prev=prevFow[key],now=new Map(regions.map(r=>[r.file,r.cells]));
     const votes={};let samples=0;
-    const vote=(file,i)=>{const lv=LV[file];if(!lv)return;const [gx,gy]=cellPoint(lv,i);const a=areaAt(gx,gy);if(a){votes[a.id]=(votes[a.id]||0)+1;samples++}};
+    const vote=(file,i)=>{const lv=LV[file];if(!lv)return;const [gx,gy]=cellPoint(lv,i);const a=areaAt(gx,gy,isUG(file));if(a){votes[a.id]=(votes[a.id]||0)+1;samples++}};
     if(prev){
       for(const r of regions){if(!r.cells)continue;const p=prev.cells.get(r.file);for(let i=0;i<r.cells.length;i++)if(r.cells[i]>0&&(!p||r.cells[i]>p[i]))vote(r.file,i)}
     }
@@ -2164,7 +2167,7 @@ const LivePlay=(()=>{
     const lv=LV[file];if(!lv)return null;
     const cells=regionCells[file];const key=file+"|"+(cells?cells.reduce((n,c)=>n+(c>0),0):0);
     if(key in areaCache)return areaCache[key];
-    const votes={};for(let i=0;i<324;i++){if(cells&&cells.length===324&&!(cells[i]>0))continue;const [gx,gy]=cellPoint(lv,i);const a=areaAt(gx,gy);if(a)votes[a.id]=(votes[a.id]||0)+1}
+    const votes={};for(let i=0;i<324;i++){if(cells&&cells.length===324&&!(cells[i]>0))continue;const [gx,gy]=cellPoint(lv,i);const a=areaAt(gx,gy,isUG(file));if(a)votes[a.id]=(votes[a.id]||0)+1}
     const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];return areaCache[key]=best?GT.areas[best[0]]:null}
   const normRegion=r=>{r=String(r||"").toLowerCase().replace(/\\/g,"/");if(LV[r])return r;if(LV["levels/"+r])return "levels/"+r;
     const base=r.split("/").pop().replace(/\.lvl$/,"");return Object.keys(LV).find(k=>k.split("/").pop().replace(/\.lvl$/,"")===base)||null};
@@ -2173,7 +2176,10 @@ const LivePlay=(()=>{
     try{const w=await(await appFetch("/api/where")).json();
       if(!w.ok){gameMsg=w.error||"";return false}
       const f=normRegion(w.region);liveRegion=w.region;if(!f){gameMsg="unknown region "+w.region;return false}
-      const a=areaForRegion(f);gameMsg="";
+      // local position inside the 64-unit level (same orientation as the fog grid), else the region's main area
+      const lv=LV[f],[px,,pz]=w.pos||[];let a=null;
+      if(lv&&isFinite(px)&&isFinite(pz)&&Math.abs(px-32)<48&&Math.abs(pz-32)<48){const [gx,gy]=toGlobal(lv[0]+32-px,lv[1]+pz-32);a=areaAt(gx,gy,isUG(f))}
+      a=a||areaForRegion(f);gameMsg="";
       if(a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}}
       liveSrc="game";lastData=Date.now();return true}catch(e){gameMsg=e.message;return false}}
 
