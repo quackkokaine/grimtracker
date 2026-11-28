@@ -42,7 +42,7 @@ const (
 )
 
 // Version of the app; build.sh publishes it in download/version.json for self-updates.
-var Version = "1.4.2"
+var Version = "1.4.3"
 
 // where the site and app updates come from (GT_SITE overrides it for testing)
 var SiteURL = func() string {
@@ -576,7 +576,7 @@ func apiLs(w http.ResponseWriter, r *http.Request) {
 }
 
 // files the website is allowed to read: character saves, item databases, English text
-var readable = regexp.MustCompile(`(?i)(\.gdc|\.fow|\.arz|(^|[\\/])text_en\.arc|(^|[\\/])levels\.arc)$`)
+var readable = regexp.MustCompile(`(?i)(\.gdc|\.fow|\.arz|(^|[\\/])text_en\.arc|(^|[\\/])levels\.arc|(^|[\\/])quests\.arc|(^|[\\/])quests\.gdd)$`)
 
 func apiRead(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

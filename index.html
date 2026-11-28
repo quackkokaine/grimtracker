@@ -248,6 +248,23 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lppill.lp-hero{border-color:#b48a2d;color:#f3d58c;background:rgba(180,138,45,.18)}
 .lppill.lp-quest{border-color:#4f6e9a;color:#b9cdee;background:rgba(79,110,154,.18)}
 .lppill.lpglow{border-color:#f0b35e;color:#ffd79a;background:rgba(240,179,94,.18)}
+.lppill.lp-main{border-color:#c8642a;color:#ffc59c;background:rgba(200,100,42,.18)}
+.lppill.lp-reward{border-color:#5d8a55;color:#bfe3b5;background:rgba(93,138,85,.18)}
+.lpqs>ul>li.lpq{display:block;padding:8px 10px;border-bottom:1px solid var(--line2);border-radius:0}
+.lpqs>ul>li.lpq:last-child{border-bottom:0}
+.lpqtop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lpqtop .lpn{flex:1 1 140px;font-weight:600;color:#f1ece4}
+.lpqcat{font-size:12px;color:var(--muted);width:100%}
+.lpq .lpqtop .lpn::after{content:" ▾";color:var(--muted);font-size:11px}.lpq.lpqopen .lpqtop .lpn::after{content:" ▴"}
+.lpqstep{margin-top:4px;color:#ffd79a;font-size:14px}
+.lpqstep::before{content:"▸ ";color:var(--ember)}
+.lpqobj{list-style:none;margin:2px 0 0;padding:0 0 0 14px !important}
+.lpqobj li{display:block !important;padding:1px 0 !important;font-size:13.5px;color:#d8d2c8;cursor:inherit}
+.lpqobj li::before{content:"○ ";color:var(--muted)}
+.lpqobj li:hover{background:none !important}
+.lpqdesc{margin-top:6px;padding:8px 10px;border-left:2px solid var(--ember);background:rgba(255,255,255,.03);font-size:13.5px;line-height:1.45;color:#cfc8bd;border-radius:0 6px 6px 0}
+li.lpqhere{background:rgba(214,150,60,.08)}
+.lpqnote{margin:0 12px 10px}
 .lpchips{display:flex;flex-wrap:wrap;gap:4px}
 .lpchip{font-size:12px;color:#d8d2c8;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line2)}
 .lpcave{border-bottom:1px solid var(--line2)}.lpcave:last-child{border-bottom:0}
@@ -540,7 +557,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
   <p class="note lpstatus" id="lpStatus"></p>
   <section class="lpgrid">
     <div class="lpmapwrap"><div class="lpcover lpcover-strip" data-tip="This panel hides the ads on the Grimtools map so they don't distract you while you play. The ads still load behind it, so Grimtools still gets the ad views that pay for their free map."></div><div class="lpcover lpcover-box" data-tip="This panel hides the ads on the Grimtools map so they don't distract you while you play. The ads still load behind it, so Grimtools still gets the ad views that pay for their free map."><span class="lpcovlbl">Ads hidden</span></div><button type="button" class="btn sm ghost lpadbtn" id="lpAdBtn">Show ads</button><iframe id="lpMap" title="Grimtools map of this area" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
-    <div class="lpside"><div id="lpShrines"></div><div class="lplist" id="lpList"></div></div>
+    <div class="lpside"><div id="lpQuests"></div><div id="lpShrines"></div><div class="lplist" id="lpList"></div></div>
   </section>
   <p class="note lpcredit">Map and area data: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools</a>. While Grim Dawn is running, the app reads your current location from the game (read-only). Otherwise it uses the map your character has explored, which the game saves as you play.</p>
 </main>
@@ -1246,6 +1263,150 @@ const GDDB = (() => {
   return { lz4, openArz, openArc, openGame, statLines };
 })();
 if (typeof module !== "undefined") module.exports = GDDB;
+
+/* ===== Grim Dawn quests =====
+   - parseQst: a quest definition (.qst inside resources/Quests.arc, QST2 format).
+     Gives quest uid, task uids, English names and the rewards / tokens each task hands out.
+   - parseProgress: a character's quests.gdd (QSTX) for one difficulty: story tokens and the
+     state of every task of every quest.
+   Layouts follow gd-edit (github.com/Odie/gd-edit), with the newer task-state layout
+   (block version 4) worked out from real saves. Read only. */
+const GDQuest = (() => {
+  // ---------- quest definitions ----------
+  function parseQst(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let p = 0;
+    const int = () => { const v = dv.getInt32(p, true); p += 4; return v; };
+    const uint = () => { const v = dv.getUint32(p, true); p += 4; return v; };
+    const byte = () => u8[p++];
+    const flt = () => { const v = dv.getFloat32(p, true); p += 4; return v; };
+    const dec = new TextDecoder("utf-8");
+    const str = () => { const n = int(); if (n < 0 || n > 1 << 20 || p + n > u8.length) throw new Error("bad string"); const s = dec.decode(u8.subarray(p, p + n)); p += n; return s; };
+    const arr = f => { const n = int(); if (n < 0 || n > 100000) throw new Error("bad count"); const a = []; for (let i = 0; i < n; i++) a.push(f()); return a; };
+    if (uint() !== 0x32545351) throw new Error("not a QST2 file"); int(); // magic, version
+    int(); // block length
+    const luaArgs = () => arr(() => { int(); byte(); flt(); str(); });
+    const COND = [
+      () => (str(), byte()), () => (str(), int(), byte()), () => int(), () => int(), () => int(), () => byte(),
+      () => (str(), int()), () => (str(), byte()), () => int(), () => (str(), int(), byte()), () => (arr(str), int()),
+      () => (str(), int(), int(), byte()), () => (str(), luaArgs()), () => byte(), () => (str(), int(), byte()),
+      () => (str(), int()), () => (arr(str), int()), () => 0, () => (str(), byte()), () => (str(), byte()),
+      () => (str(), byte()), () => (str(), int()), () => int(), () => int(), () => int(), () => (int(), byte())];
+    const conditions = () => { const n = int(); if (!n) return; int(); for (let i = 0; i < n; i++) { const t = int(); const f = COND[t]; if (!f) throw new Error("condition type " + t); byte(); int(); f(); } };
+    // actions: keep the ones a tracker cares about
+    const action = out => {
+      const t = int(); byte();
+      switch (t) {
+        case 1: str(); int(); break;                       // begin task
+        case 2: str(); break;                              // complete quest
+        case 3: str(); int(); break;                       // complete task
+        case 4: out.iron = (out.iron || 0) + int(); break; // money
+        case 5: str(); int(); break;                       // faction
+        case 6: { const d = str(); const n = int(); (out.items = out.items || []).push(d); void n; break; }
+        case 7: int(); break;
+        case 8: out.xp = (out.xp || 0) + int(); break;
+        case 9: (out.tokens = out.tokens || []).push(str()); break;
+        case 10: str(); break;
+        case 11: str(); luaArgs(); break;
+        case 12: case 13: str(); break;
+        case 14: int(); break;
+        case 15: out.skill = (out.skill || 0) + int(); break;
+        case 16: break;
+        case 17: str(); break;
+        case 18: out.attr = (out.attr || 0) + int(); break;
+        case 19: str(); break;
+        case 20: { const d = str(); int(); (out.items = out.items || []).push(d); break; }
+        case 21: str(); int(); int(); break;
+        case 22: case 23: str(); break;
+        case 24: str(); int(); break;
+        case 25: out.devotion = (out.devotion || 0) + int(); break;
+        case 26: out.tribute = (out.tribute || 0) + int(); break;
+        case 27: int(); break;
+        case 28: str(); byte(); break;
+        default: throw new Error("action type " + t);
+      }
+    };
+    const event = rw => { int(); conditions(); arr(() => action(rw)); return 1; };
+    const quest = { uid: uint(), flags: int(), tasks: [] };
+    const nt = int();
+    for (let i = 0; i < nt; i++) {
+      const task = { uid: uint(), flags: int(), reward: {} };
+      task.nAccept = arr(() => event(task.reward)).length;            // on accept
+      task.objectives = arr(() => { const o = { uid: uint() }; int(); conditions(); arr(() => action(task.reward)); return o; });
+      task.nComplete = arr(() => event(task.reward)).length;          // on complete
+      task.blocker = !!byte(); byte();
+      quest.tasks.push(task);
+    }
+    // string tables: per locale, [quest name, (task name, task description)..., objective/event lines...]
+    const tables = arr(() => ({ name: str(), tags: arr(str) }));
+    const en = tables.find(t => t.name === "enUS") || tables[0];
+    if (en) {
+      // [area, quest name, then per task: name, description, one line per accept event,
+      //  one per objective, one per complete event]
+      const tags = en.tags; let k = 0;
+      quest.area = tags[k++] || ""; quest.name = tags[k++] || "";
+      for (const t of quest.tasks) {
+        t.name = tags[k++] || ""; t.desc = tags[k++] || ""; k += t.nAccept;
+        for (const o of t.objectives) o.text = tags[k++] || "";
+        k += t.nComplete;
+      }
+      quest.tagsOk = k === tags.length;
+    }
+    return quest;
+  }
+
+  // ---------- quests.gdd ----------
+  function Reader(buf) {
+    const dv = new DataView(buf.buffer || buf, buf.byteOffset || 0, buf.byteLength);
+    const len = dv.byteLength; let pos = 0, key = 0; const table = new Uint32Array(256);
+    const upd = b => { key = (key ^ table[b]) >>> 0; };
+    const need = n => { if (pos + n > len) throw new Error("unexpected end of quest file"); };
+    return {
+      get pos() { return pos; },
+      init() { let k = (dv.getUint32(0, true) ^ 0x55555555) >>> 0; key = k; pos = 4; for (let i = 0; i < 256; i++) { k = ((k >>> 1) | (k << 31)) >>> 0; k = Math.imul(k, 39916801) >>> 0; table[i] = k; } },
+      int() { need(4); const r = (dv.getUint32(pos, true) ^ key) >>> 0; for (let i = 0; i < 4; i++) upd(dv.getUint8(pos + i)); pos += 4; return r; },
+      byte() { need(1); const raw = dv.getUint8(pos); const r = (raw ^ key) & 255; upd(raw); pos++; return r; },
+      next() { need(4); const r = (dv.getUint32(pos, true) ^ key) >>> 0; pos += 4; return r; },
+      skip(n) { need(n); for (let i = 0; i < n; i++) upd(dv.getUint8(pos++)); },
+      str() { const n = this.int(); if (n > 4096) throw new Error("bad token"); let s = ""; for (let i = 0; i < n; i++) s += String.fromCharCode(this.byte()); return s; },
+      get len() { return len; },
+    };
+  }
+  function parseProgress(buf) {
+    const r = Reader(buf); r.init();
+    if (r.int() !== 0x58545351) throw new Error("not a quest progress file");
+    r.int(); r.skip(16);
+    const out = { tokens: [], quests: [] };
+    while (r.pos < r.len) {
+      const id = r.int(), blen = r.next(), end = r.pos + blen;
+      const ver = r.int();
+      if (id === 10) { const n = r.int(); for (let i = 0; i < n; i++) out.tokens.push(r.str()); }
+      else if (id === 11) {
+        const n = r.int();
+        for (let i = 0; i < n; i++) {
+          const q = { uid: r.int(), tasks: [] }; r.skip(16); r.int(); const ql = r.next(), qe = r.pos + ql;
+          const nt = r.int();
+          for (let j = 0; j < nt; j++) {
+            const uid = r.int(); r.skip(16); r.int(); const tl = r.next(), te = r.pos + tl;
+            const state = r.int(), inProgress = r.byte();
+            const objs = []; const no = ver >= 4 ? (tl - 6) >> 2 : (tl - 5) >> 2;
+            for (let k = 0; k < no; k++) objs.push(r.int());
+            if (r.pos < te) r.skip(te - r.pos);
+            r.next();
+            q.tasks.push({ uid, state, inProgress, objs });
+          }
+          if (r.pos < qe) r.skip(qe - r.pos);
+          r.next(); out.quests.push(q);
+        }
+      } else r.skip(end - r.pos);
+      if (r.pos !== end) r.skip(Math.max(0, end - r.pos));
+      r.next();
+    }
+    return out;
+  }
+  return { parseQst, parseProgress };
+})();
+if (typeof module !== "undefined") module.exports = GDQuest;
 </script>
 <script>
 /* ---------- DATA ----------
@@ -2254,8 +2415,76 @@ const LivePlay=(()=>{
           const a=locate(key,parseFow(new Uint8Array(await b.arrayBuffer())));w.lastRead=f.mtime;if(!live){lastData=f.mtime;liveSrc="fog"}
           if(!live&&a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}else keep()}}}
       st.following={name:w.char.name,diff:w.diff,id:w.char.id};drawStatus();
+      questTick(w).catch(e=>{qErr=e.message});
     }catch(e){status("Live Play hit a snag: "+esc(e.message))}
   }
+
+  /* quests: names from the game's Quests.arc files, progress from the character's quests.gdd */
+  let QD=null,QP=null,qWhen=0,qKey="",qErr="";
+  const QARCS=["resources","gdx1/resources","gdx2/resources","gdx3/resources"];
+  function qGroup(f){f=f.toLowerCase();if(f.startsWith("gdx3/"))return"foa";if(f.startsWith("gdx2/"))return"fg";if(f.includes("gdareaf/"))return"a6";if(f.startsWith("gdx1/"))return"a5";
+    if(f.includes("gdaread/"))return"a4";if(f.includes("gdareac/"))return"a3";if(f.includes("gdareab/"))return"a2";return"a1"}
+  async function loadQuestDefs(){
+    const found=[];
+    for(const d of QARCS){const r=await appFetch(`/api/ls?root=game&p=${encodeURIComponent(d)}`);if(!r.ok)continue;const f=(await r.json()).find(e=>/^quests\.arc$/i.test(e.name));if(f)found.push({p:d+"/"+f.name,pre:d==="resources"?"":d.split("/")[0]+"/",size:f.size})}
+    if(!found.length)throw new Error("couldn't find the game's quest files");
+    const sig=found.map(f=>f.p+":"+f.size).join("|");
+    try{const c=JSON.parse(localStorage.getItem("gt-quests-v2")||"null");if(c&&c.sig===sig){QD=new Map(c.q.map(q=>[q.uid,q]));return}}catch(e){}
+    const list=[];
+    for(const f of found){
+      const file={name:"Quests.arc",size:f.size,slice:(a,b)=>({arrayBuffer:async()=>{const x=await appFetch(`/api/read?root=game&p=${encodeURIComponent(f.p)}`,{headers:{Range:`bytes=${a}-${b-1}`}});if(!x.ok&&x.status!==206)throw new Error("couldn't read "+f.p);return x.arrayBuffer()}})};
+      const arc=await GDDB.openArc(file);
+      for(const e of arc.entries){let q;try{q=GDQuest.parseQst(await arc.read(e))}catch(err){continue}
+        const path=f.pre+e.name;if(!q.name||q.area==="w"||/\/test\//i.test(path))continue;
+        const r={};q.tasks.forEach(t=>{if(t.reward.skill)r.skill=1;if(t.reward.attr)r.attr=1;if(t.reward.devotion)r.dev=1});
+        list.push({uid:q.uid>>>0,n:gdText(q.name),cat:gdText(q.area),g:qGroup(path),main:/(^|\/)mq_/i.test(path),bounty:/bount/i.test(path),r,
+          t:q.tasks.map(t=>({uid:t.uid>>>0,n:gdText(t.name),d:gdText(t.desc).trim(),o:t.objectives.map(o=>gdText(o.text)).filter(Boolean)}))})}}
+    QD=new Map(list.map(q=>[q.uid,q]));
+    try{localStorage.setItem("gt-quests-v2",JSON.stringify({sig,q:list}))}catch(e){}
+  }
+  async function questTick(w){
+    if(!QD||!w)return;const dir=w.path.replace(/\/map\.fow$/,"");const key=w.char.id+"|"+w.diff;
+    const r=await appFetch(`/api/ls?root=saves&p=${encodeURIComponent(dir)}`);if(!r.ok)return;
+    const f=(await r.json()).find(e=>e.name.toLowerCase()==="quests.gdd");
+    if(!f){if(qKey!==key){qKey=key;QP=null;drawQuests()}return}
+    if(key===qKey&&f.mtime===qWhen)return;
+    const b=await appFetch(`/api/read?root=saves&p=${encodeURIComponent(dir+"/"+f.name)}`);if(!b.ok)return;
+    try{QP=GDQuest.parseProgress(new Uint8Array(await b.arrayBuffer()));qErr=""}catch(e){qErr=e.message;QP=null}
+    qKey=key;qWhen=f.mtime;drawQuests()}
+  const qOpen=new Set(),QSEC={};
+  const gdText=t=>String(t||"").replace(/\{\^n\}/gi,"\n").replace(/\{\^[a-z]\}/gi,"").replace(/\^[a-z]/gi,"");
+  function questStatus(p){if(p.tasks.some(t=>t.state===2))return"active";if(p.tasks.some(t=>t.state===3))return"done";return"new"}
+  function drawQuests(){
+    const box=$("#lpQuests");if(!box)return;
+    if(!QD){box.innerHTML="";return}
+    if(!QP){box.innerHTML=qErr?`<p class="note">Couldn't read this character's quests (${esc(qErr)}).</p>`:"";return}
+    const a=GT&&st.area&&GT.areas[st.area];const act=currentAct(a);
+    const here=new Set([a&&a.name,a&&GT.maps[a.map]&&GT.maps[a.map].name].filter(Boolean).map(x=>x.toLowerCase()));
+    const rows={active:[],done:[],new:[]};
+    for(const p of QP.quests){const d=QD.get(p.uid>>>0);if(!d)continue;const s=questStatus(p);
+      if(s!=="active"&&d.bounty)continue;rows[s].push({d,p})}
+    const pills=d=>(d.main?'<span class="lppill lp-main">Main</span>':d.bounty?'<span class="lppill lp-quest">Bounty</span>':"")+
+      (d.r.skill?'<span class="lppill lp-reward">+Skill</span>':"")+(d.r.attr?'<span class="lppill lp-reward">+Attribute</span>':"");
+    const inArea=d=>here.has(String(d.cat).toLowerCase());
+    // active: the step you're on, its objectives and the journal text
+    const sortQ=(x,y)=>(inArea(y.d)-inArea(x.d))||(y.d.main-x.d.main)||x.d.n.localeCompare(y.d.n);
+    rows.active.sort(sortQ);
+    const act1=rows.active.map(({d,p})=>{
+      const i=p.tasks.findIndex(t=>t.state===2);const t=d.t.find(x=>x.uid===(p.tasks[i].uid>>>0))||{n:"",o:[],d:""};
+      const k=String(d.uid),open=qOpen.has(k);const ia=inArea(d);
+      const step=t.n&&!/^container\b/i.test(t.n)?t.n:"";
+      return `<li class="lpq${ia?" lpqhere":""}${open?" lpqopen":""}" data-lpq="${k}" title="${open?"Hide":"Show"} the journal entry"><div class="lpqtop"><span class="lpn">${esc(d.n)}</span>${ia?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<span class="lpqcat">${esc(d.cat)}</span></div>`+
+        (step?`<div class="lpqstep">${esc(step)}</div>`:"")+(t.o.length?`<ul class="lpqobj">${t.o.map(o=>`<li>${esc(o)}</li>`).join("")}</ul>`:"")+
+        (open&&t.d?`<div class="lpqdesc">${esc(t.d).replace(/\n/g,"<br>")}</div>`:"")+"</li>"}).join("");
+    const inAct=x=>!act||x.d.g===act;
+    const doneAct=rows.done.filter(inAct).sort(sortQ),newAct=rows.new.filter(inAct).sort(sortQ);
+    const actName=act?GROUPS_ACT(act):"this act";
+    const sec=(id,title,count,body,dflt)=>{const o=QSEC[id]!==undefined?QSEC[id]:dflt;return `<details class="lpg lpqs" data-qsec="${id}"${o?" open":""}><summary>${title} <span>${count}</span></summary>${body}</details>`};
+    const simple=(list,mark)=>list.length?`<ul>${list.map(({d})=>`<li class="lpqmini${inArea(d)?" lpqhere":""}"><span class="lpn">${esc(d.n)}</span>${inArea(d)?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<b class="${mark==="✓"?"lpok":"lpno"}">${mark}</b></li>`).join("")}</ul>`:'<p class="note lpqnote">None.</p>';
+    const totDone=rows.done.length;
+    box.innerHTML=sec("active",`Current quests`,`${rows.active.length} active · ${totDone} done`,rows.active.length?`<ul>${act1}</ul>`:'<p class="note lpqnote">No quests in progress. Talk to the people marked with a ! in game.</p>',true)+
+      sec("new",`Not started · ${esc(actName)}`,newAct.length,simple(newAct,"○"),false)+
+      sec("done",`Completed · ${esc(actName)}`,doneAct.length,simple(doneAct,"✓"),false)}
 
   /* screen */
   const NUM=id=>String(id).replace(/^\D+/,"");
@@ -2321,7 +2550,7 @@ const LivePlay=(()=>{
     $("#lpAuto").hidden=st.auto;$("#lpPick").value=st.area||"";
     if(!a){$("#lpList").innerHTML='<p class="note">Play a character and Live Play picks up the area you\'re in. You can also choose an area above.</p>';return}
     const src=GTMAP+"areas/"+NUM(a.id);if($("#lpMap").dataset.src!==src){$("#lpMap").dataset.src=src;$("#lpMap").src=src}
-    $("#lpList").innerHTML=rowsFor(a);drawShrines()}
+    $("#lpList").innerHTML=rowsFor(a);drawShrines();drawQuests()}
   function fillPicker(){
     const ow=GT.byMap.a79.slice().sort((p,q)=>p.name.localeCompare(q.name));
     const caves=Object.values(GT.areas).filter(a=>a.map!=="a79").sort((p,q)=>(GT.maps[p.map].name+p.name).localeCompare(GT.maps[q.map].name+q.name));
@@ -2330,7 +2559,8 @@ const LivePlay=(()=>{
   async function start(){
     if(started)return;started=true;
     status("Loading map data…");
-    try{await loadGT();fillPicker();draw();status("Reading the game's world map…");await loadLevels();status("Looking for your character…")}
+    try{await loadGT();fillPicker();draw();status("Reading the game's world map…");await loadLevels();status("Reading the game's quests…");
+      try{await loadQuestDefs()}catch(e){qErr=e.message}status("Looking for your character…")}
     catch(e){status("Live Play couldn't start: "+esc(e.message));return}
     tick();timer=setInterval(tick,2000);setInterval(drawStatus,5000);
   }
@@ -2339,6 +2569,8 @@ const LivePlay=(()=>{
   $("#lpAdBtn").onclick=()=>{try{localStorage.setItem("gt-showads",localStorage.getItem("gt-showads")==="1"?"0":"1")}catch(e){}adBtn()};adBtn();
   $("#lpPick").onchange=e=>{if(!e.target.value)return;st.area=e.target.value;st.auto=false;keep();draw();drawStatus()};
   $("#lpAuto").onclick=()=>{st.auto=true;if(st.lastAuto)st.area=st.lastAuto;keep();draw();drawStatus()};
+  $("#lpQuests").onclick=e=>{const q=e.target.closest("[data-lpq]");if(q){const k=q.dataset.lpq;qOpen.has(k)?qOpen.delete(k):qOpen.add(k);drawQuests()}};
+  $("#lpQuests").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-qsec]");if(d)QSEC[d.dataset.qsec]=d.open},true);
   $("#lpList").onclick=e=>{const g=e.target.closest("[data-lpgo]");if(g){const m=GT.byMap[g.dataset.lpgo];const a=m&&m.sort((p,q)=>q.size-p.size)[0];if(a){st.area=a.id;st.auto=false;keep();draw();drawStatus()}return}
     const li=e.target.closest("[data-lpobj]");if(li){$("#lpMap").src=GTMAP+"objects/"+NUM(li.dataset.lpobj);$("#lpMap").dataset.src=""}};
   return{start};
