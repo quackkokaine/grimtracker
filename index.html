@@ -2537,7 +2537,7 @@ const LivePlay=(()=>{
       const k=String(d.uid),open=qOpen.has(k);const ia=inArea(d);
       const step=t.n&&!/^container\b/i.test(t.n)?t.n:"";
       return `<li class="lpq${ia?" lpqhere":""}${open?" lpqopen":""}" data-lpq="${k}" title="${open?"Hide":"Show"} the journal entry"><div class="lpqtop"><span class="lpn">${esc(d.n)}</span>${ia?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<span class="lpqcat">${esc(d.cat)}</span></div>`+
-        (step?`<div class="lpqstep"><span>${esc(step)}</span>${t.o.length?"":locBtn(step+" "+t.d)}</div>`:"")+(t.o.length?`<ul class="lpqobj">${t.o.map(o=>`<li><span>${esc(o)}</span>${locBtn(o)}</li>`).join("")}</ul>`:"")+
+        (step?`<div class="lpqstep"><span>${esc(step)}</span>${t.o.length?"":locBtn(step)||locBtn(t.d)||locBtn(d.cat)}</div>`:"")+(t.o.length?`<ul class="lpqobj">${t.o.map(o=>`<li><span>${esc(o)}</span>${locBtn(o)||locBtn(t.d)||locBtn(d.cat)}</li>`).join("")}</ul>`:"")+
         (open&&t.d?`<div class="lpqdesc">${esc(t.d).replace(/\n/g,"<br>")}</div>`:"")+"</li>"}).join("");
     const inAct=x=>!act||x.d.g===act;
     const doneAct=rows.done.filter(inAct).sort(sortQ),newAct=rows.new.filter(inAct).sort(sortQ);
@@ -2565,15 +2565,19 @@ const LivePlay=(()=>{
   let LOC=null;const locCache=new Map();
   const LOCPRI={npc:3,boss:3,superboss:3,bounty:3,nemesis:3,qnpc:3,rift:2,shrine:2,lever:2,lore:1,trove:1,area:1};
   function locIndex(){if(LOC)return LOC;LOC=[];
-    for(const a of Object.values(GT.areas)){if(a.name&&a.name.length>3)LOC.push({n:a.name.toLowerCase(),t:"area",id:a.id,map:a.map,x:a.x,y:a.y});
-      for(const o of a.objs)if(o.n&&o.n.length>3&&LOCPRI[o.t])LOC.push({n:o.n.toLowerCase(),t:o.t,id:o.id,map:o.map,x:o.x,y:o.y})}
-    for(const o of GT.npcs||[])if(o.n&&o.n.length>3)LOC.push({n:o.n.toLowerCase(),t:"qnpc",id:o.id,map:o.map,x:o.x,y:o.y});
+    // each name also goes in short: "Farros, the Rotted" -> "Farros", "The Hidden Path" -> "Hidden Path"
+    const add=(n,o)=>{if(!n||n.length<=3)return;const lo=n.toLowerCase();LOC.push({...o,n:lo});
+      const c=lo.split(",")[0].trim();if(c!==lo&&c.length>=5)LOC.push({...o,n:c});const t=lo.replace(/^the /,"");if(t!==lo&&t.length>=5)LOC.push({...o,n:t})};
+    for(const a of Object.values(GT.areas)){add(a.name,{t:"area",id:a.id,map:a.map,x:a.x,y:a.y});
+      for(const o of a.objs)if(LOCPRI[o.t])add(o.n,{t:o.t,id:o.id,map:o.map,x:o.x,y:o.y})}
+    for(const o of GT.npcs||[])add(o.n,{t:"qnpc",id:o.id,map:o.map,x:o.x,y:o.y});
     return LOC}
   function locateText(text){
     const lo=String(text||"").toLowerCase();if(!lo||!GT)return null;if(locCache.has(lo))return locCache.get(lo);
     const hits=[];for(const x of locIndex()){let i=lo.indexOf(x.n);while(i>=0){const after=lo.slice(i+x.n.length,i+x.n.length+2);const b=lo[i-1],e=lo[i+x.n.length];
         // whole words only; "Kasparov's Apprentice" is not Kasparov
-        if(!(b&&/[a-z0-9]/.test(b))&&!(e&&/[a-z0-9]/.test(e))&&!/^'s|^’s/.test(after)){hits.push(x);break}i=lo.indexOf(x.n,i+1)}}
+        const rest=lo.slice(i+x.n.length);
+        if(!(b&&/[a-z0-9]/.test(b))&&!/^(?:'s|’s)(?![a-z])/.test(after)&&/^(?:s|es)?(?![a-z0-9])/.test(rest)){hits.push(x);break}i=lo.indexOf(x.n,i+1)}}
     // a shrine or rift named after its zone stands for the zone, not the objective
     const areaN=new Set(hits.filter(x=>x.t==="area").map(x=>x.n));
     for(let i=hits.length-1;i>=0;i--)if(LOCPRI[hits[i].t]===2&&areaN.has(hits[i].n))hits.splice(i,1);
