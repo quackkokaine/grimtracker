@@ -2585,7 +2585,7 @@ const LivePlay=(()=>{
   let locOn="";
   const locKey=(k,title)=>`<button type="button" class="lpqloc${locOn===k?" on":""}" data-loc="${esc(k)}" title="${esc(title)}">Locate</button>`;
   const locBtn=text=>{const x=locateText(text);if(!x)return"";return locKey((x.t==="area"?"a:":"o:")+x.id,x.t==="area"?"Show this area on the map":"Show where this is on the map")};
-  function goLoc(k){const [t,id]=k.split(":");locOn=k;shownMap="";const src=GTMAP+(t==="a"?"areas/":"objects/")+NUM(id);$("#lpMap").src=src;$("#lpMap").dataset.src="";drawQuests();$("#lpShrines").dataset.h="";drawShrines()}
+  function goLoc(k){const [t,id]=k.split(":");locOn=k;shownMap="";shownView=null;const src=GTMAP+(t==="a"?"areas/":"objects/")+NUM(id);$("#lpMap").src=src;$("#lpMap").dataset.src="";drawQuests();$("#lpShrines").dataset.h="";drawShrines()}
 
   /* screen */
   const NUM=id=>String(id).replace(/^\D+/,"");
@@ -2651,7 +2651,14 @@ const LivePlay=(()=>{
       const chips=[["shrine","shrine"],["superboss","superboss"],["boss","boss"],["oneshot","chest"],["lore","lore"]].map(([t,w])=>{const k=n(t);return k?`<span class="lpchip">${k} ${w}${k>1&&w!=="lore"?"s":""}</span>`:""}).join("");
       return `<li class="lpcave" data-lpgo="${esc(cv.map)}" title="Show ${esc(cv.n)}"><span class="lpn">${esc(cv.n)}${cv.hidden?' <span class="lppill">secret</span>':""}</span><span class="lpchips">${chips}</span><span class="lpgo">›</span></li>`}).join("")+"</ul></details>";
     return h||'<p class="note">Nothing listed for this area.</p>'}
-  let shownMap="";
+  let shownMap="",shownView=null;
+  function areaBox(a){if(!a.poly||!a.poly.length)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const r of a.poly)for(const [x,y] of r){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y}return [x0,y0,x1,y1]}
+  // what Grimtools shows when it opens an area: the area's box stretched to the visible part of the map
+  // (the frame minus Grimtools' sidebar), trimmed a little so a zone right at the edge still reloads
+  function viewFor(b){const f=$("#lpMap");const vw=Math.max(200,(f.clientWidth||800)-430),vh=Math.max(200,f.clientHeight||600);
+    const bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]);const k=Math.max(bw/vw,bh/vh);const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
+    const hw=vw*k/2*0.92,hh=vh*k/2*0.92;return [Math.min(b[0],cx-hw),Math.min(b[1],cy-hh),Math.max(b[2],cx+hw),Math.max(b[3],cy+hh)]}
   function draw(){
     const a=GT&&st.area&&GT.areas[st.area];
     $("#lpArea").textContent=a?a.name:"Waiting for your character to move…";
@@ -2659,8 +2666,15 @@ const LivePlay=(()=>{
     $("#lpAuto").hidden=st.auto;$("#lpPick").value=st.area||"";
     if(!a){$("#lpList").innerHTML='<p class="note">Play a character and Live Play picks up the area you\'re in. You can also choose an area above.</p>';return}
     // inside a cave or dungeon the map is the same for every sub-zone: keep it and only change the label
-    const src=GTMAP+"areas/"+NUM(a.id);const keepMap=a.map!=="a79"&&shownMap===a.map;
-    if(!keepMap&&$("#lpMap").dataset.src!==src){locOn="";$("#lpMap").dataset.src=src;$("#lpMap").src=src;shownMap=a.map}
+    // overworld: keep the map while you're still well inside what it's showing (walking from the Conclave of
+    // the Three into the Shrine of Horran and back); only re-centre when you head off the edge or the new
+    // area doesn't fit at all
+    const src=GTMAP+"areas/"+NUM(a.id);const box=areaBox(a);const w=GT.maps.a79,sp=st.spot;
+    const inView=(x,y,m)=>{const v=shownView,dx=(v[2]-v[0])*m,dy=(v[3]-v[1])*m;return x>=v[0]+dx&&x<=v[2]-dx&&y>=v[1]+dy&&y<=v[3]-dy};
+    const fits=box&&shownView&&box[0]>=shownView[0]&&box[1]>=shownView[1]&&box[2]<=shownView[2]&&box[3]<=shownView[3];
+    const youSeen=shownView&&sp&&!sp.ug&&Date.now()-sp.at<10000&&inView(sp.gx-w.x,sp.gy-w.y,.12);
+    const keepMap=shownMap===a.map&&(a.map!=="a79"||fits||youSeen);
+    if(!keepMap&&$("#lpMap").dataset.src!==src){locOn="";$("#lpMap").dataset.src=src;$("#lpMap").src=src;shownMap=a.map;shownView=box&&viewFor(box)}
     drawShrines();drawQuests()}
   function fillPicker(){
     const ow=GT.byMap.a79.slice().sort((p,q)=>p.name.localeCompare(q.name));
