@@ -237,13 +237,22 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpctl{display:flex;gap:8px;align-items:center}
 .lpctl select{background:#151618;border:1px solid var(--line);color:var(--bone);border-radius:6px;padding:7px 9px;font:inherit;font-size:14px;max-width:340px}
 .lpstatus{margin:4px 0 12px;display:flex;align-items:center;gap:8px}
+.livewin .lpstatus{margin:2px 0 8px}.livewin .lphead{margin:2px 0 2px}.livewin .lphead h2{font-size:26px}
+.livewin .lpcredit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.lpqscroll>ul>li.lpq .lpqcat{display:none}
+.lpqscroll>ul>li.lpq{padding:6px 8px !important}
+.lpqstep{margin-top:2px !important;font-size:13.5px !important}
+.lpqobj li{padding:1px 0 !important}
+.lpqloc{padding:1px 8px !important}
+.lpshr li,.lpqsub li{padding:4px 8px !important}
+.lpg summary{padding:7px 12px}
 .lpgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:16px;align-items:stretch;height:calc(100vh / var(--z) - 210px);min-height:380px}
 /* the Live Play window fills the screen exactly: header, title, then map and lists take the rest */
 .livewin body{height:calc(100vh / var(--z));min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .livewin #liveView{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;box-sizing:border-box}
 .livewin .lpgrid{flex:1;height:auto;min-height:0;grid-template-rows:minmax(0,1fr)}
 .livewin .lpmapwrap,.livewin .lpside{min-height:0;height:100%}
-.livewin .lpcredit{margin:8px 0 0}
+.livewin .lpcredit{margin:6px 0 0}
 .lpmapwrap{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d0e10}
 .lpmapwrap iframe{display:block;width:100%;height:100%;border:0}
 .lpmapwrap{min-height:0;position:relative}
@@ -256,7 +265,26 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpcover-strip[data-tip]:hover::after{left:10px;right:auto}
 .lpadbtn{position:absolute;z-index:3;right:8px;bottom:8px;font-size:12px;padding:4px 9px;background:rgba(18,19,21,.92)}
 .lpmapwrap.ads .lpcover{display:none}
-.lpside{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding-right:4px}
+.lpside{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+#lpQuests{flex:0 1 auto;min-height:120px;display:flex;flex-direction:column}
+#lpShrines{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+#lpShrines>.lpg{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#lpShrines>.lpg[open]>ul,#lpShrines .lpgot{overflow:auto;min-height:0}
+#lpShrines>.lpg:not([open]){flex:none}
+.lpqbox{margin:0;flex:0 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.lpqhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px 6px 12px;border-bottom:1px solid var(--line2)}
+.lpqtitle{font-family:Cinzel;font-weight:700;font-size:15px;color:#efe8dd}
+.lpqtitle span{font-family:"Alegreya Sans";font-weight:600;color:var(--muted);margin-left:6px;font-size:14px}
+.lpqtabs{display:flex;gap:6px}
+.lpmore{font:inherit;font-size:12.5px;padding:3px 9px;border-radius:5px;border:1px solid var(--line);background:#1b1c1f;color:var(--bone);cursor:pointer;white-space:nowrap}
+.lpmore b{color:#ffd79a;font-weight:700}
+.lpmore:hover,.lpmore.on{border-color:var(--ember);background:rgba(240,179,94,.12)}
+.lpshr .lpmore{margin:2px 12px 8px;align-self:flex-start;flex:none}
+.lpqpanel{flex:0 1 auto;max-height:42%;overflow:auto;border-bottom:1px solid var(--line2);background:rgba(0,0,0,.18)}
+.lpqpt{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 12px 2px}
+.lpqscroll{flex:1 1 auto;min-height:0;overflow:auto}
+.lpqscroll>ul{padding:0 6px 4px}
+.lpqsub li{cursor:default}
 .lplist{min-height:0}
 .lpshr li.lpdone .lpn{color:var(--muted)}
 .lpshr li.lpnear{background:rgba(214,150,60,.16);box-shadow:inset 0 0 0 1px rgba(240,179,94,.7),0 0 14px rgba(240,140,50,.35);animation:lpglow 1.6s ease-in-out infinite}
@@ -269,8 +297,8 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lppill.lpglow{border-color:#f0b35e;color:#ffd79a;background:rgba(240,179,94,.18)}
 .lppill.lp-main{border-color:#c8642a;color:#ffc59c;background:rgba(200,100,42,.18)}
 .lppill.lp-reward{border-color:#5d8a55;color:#bfe3b5;background:rgba(93,138,85,.18)}
-.lpqs>ul>li.lpq{display:block;padding:8px 10px;border-bottom:1px solid var(--line2);border-radius:0}
-.lpqs>ul>li.lpq:last-child{border-bottom:0}
+.lpqscroll>ul>li.lpq{display:block;padding:8px 10px;border-bottom:1px solid var(--line2);border-radius:0}
+.lpqscroll>ul>li.lpq:last-child{border-bottom:0}
 .lpqtop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lpqtop .lpn{flex:1 1 140px;font-weight:600;color:#f1ece4}
 .lpqcat{font-size:12px;color:var(--muted);width:100%}
@@ -577,9 +605,9 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
   <p class="note lpstatus" id="lpStatus"></p>
   <section class="lpgrid">
     <div class="lpmapwrap"><div class="lpcover lpcover-strip" data-tip="This panel hides the ads on the Grimtools map so they don't distract you while you play. The ads still load behind it, so Grimtools still gets the ad views that pay for their free map."></div><div class="lpcover lpcover-box" data-tip="This panel hides the ads on the Grimtools map so they don't distract you while you play. The ads still load behind it, so Grimtools still gets the ad views that pay for their free map."><span class="lpcovlbl">Ads hidden</span></div><button type="button" class="btn sm ghost lpadbtn" id="lpAdBtn">Show ads</button><iframe id="lpMap" title="Grimtools map of this area" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
-    <div class="lpside"><div id="lpQuests"></div><div id="lpShrines"></div><div class="lplist" id="lpList"></div></div>
+    <div class="lpside"><div id="lpQuests"></div><div id="lpShrines"></div><div class="lplist" id="lpList" hidden></div></div>
   </section>
-  <p class="note lpcredit">Map and area data: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools</a>. While Grim Dawn is running, the app reads your current location from the game (read-only). Otherwise it uses the map your character has explored, which the game saves as you play.</p>
+  <p class="note lpcredit">Map and area data: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools</a>. Your location and quests are read from the game while it runs (read-only).</p>
 </main>
 
 <main id="fallenView" hidden>
@@ -1801,12 +1829,14 @@ const LivePlay=(()=>{
     const inAct=x=>!act||x.d.g===act;
     const doneAct=rows.done.filter(inAct).sort(sortQ),newAct=rows.new.filter(inAct).sort(sortQ);
     const actName=act?GROUPS_ACT(act):"this act";
-    const sec=(id,title,count,body,dflt)=>{const o=QSEC[id]!==undefined?QSEC[id]:dflt;return `<details class="lpg lpqs" data-qsec="${id}"${o?" open":""}><summary>${title} <span>${count}</span></summary>${body}</details>`};
-    const simple=(list,mark)=>list.length?`<ul>${list.map(({d})=>`<li class="lpqmini${inArea(d)?" lpqhere":""}"><span class="lpn">${esc(d.n)}</span>${inArea(d)?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<b class="${mark==="✓"?"lpok":"lpno"}">${mark}</b></li>`).join("")}</ul>`:'<p class="note lpqnote">None.</p>';
+    const simple=(list,mark)=>list.length?`<ul class="lpqsub">${list.map(({d})=>`<li class="lpqmini${inArea(d)?" lpqhere":""}"><span class="lpn">${esc(d.n)}</span>${inArea(d)?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<b class="${mark==="✓"?"lpok":"lpno"}">${mark}</b></li>`).join("")}</ul>`:'<p class="note lpqnote">None.</p>';
     const totDone=rows.done.length;
-    box.innerHTML=sec("active",`Current quests`,`${rows.active.length} active · ${totDone} done`,rows.active.length?`<ul>${act1}</ul>`:'<p class="note lpqnote">No quests in progress. Talk to the people marked with a ! in game.</p>',true)+
-      sec("new",`Not started · ${esc(actName)}`,newAct.length,simple(newAct,"○"),false)+
-      sec("done",`Completed · ${esc(actName)}`,doneAct.length,simple(doneAct,"✓"),false)}
+    const tab=(id,label,n)=>`<button type="button" class="lpmore${qView===id?" on":""}" data-qview="${id}">${label} <b>${n}</b> ${qView===id?"▴":"▾"}</button>`;
+    box.innerHTML=`<section class="lpg lpqs lpqbox"><div class="lpqhead"><div class="lpqtitle">Current quests <span>${rows.active.length} active · ${totDone} done</span></div>`+
+      `<div class="lpqtabs">${tab("new","Not started",newAct.length)}${tab("done","Completed",doneAct.length)}</div></div>`+
+      (qView?`<div class="lpqpanel"><div class="lpqpt">${qView==="new"?"Not started":"Completed"} · ${esc(actName)}</div>${qView==="new"?simple(newAct,"○"):simple(doneAct,"✓")}</div>`:"")+
+      `<div class="lpqscroll">${rows.active.length?`<ul>${act1}</ul>`:'<p class="note lpqnote">No quests in progress. Talk to the people marked with a ! in game.</p>'}</div></section>`}
+  let qView="";
 
   /* the followed character, same card and devotion squares as the main page */
   function drawChar(){
@@ -1877,12 +1907,16 @@ const LivePlay=(()=>{
     const dname=st.following?st.following.diff:"";
     const sp=st.spot&&Date.now()-st.spot.at<15000?st.spot:null;const mapNow=a&&a.map;
     const n=list.filter(s=>done[s.id]).length;
-    const html=`<details class="lpg lpshr"${shrOpen?" open":""}><summary>${esc(GROUPS_ACT(act))} shrines${dname?` · ${esc(dname)}`:""} <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
+    const todo=list.filter(s=>!done[s.id]),got=list.filter(s=>done[s.id]);
+    const row=s=>{
       const q=shrineSpot(s);const near=sp&&q&&q.map===mapNow&&Math.hypot(q.gx-sp.gx,q.gy-sp.gy)<NEAR;
       const here=near||(q&&a&&q.area===a.id);
-      return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${!done[s.id]&&q?locKey("o:o"+s.id,"Show this shrine on the map"):""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>";
+      return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${!done[s.id]&&q?locKey("o:o"+s.id,"Show this shrine on the map"):""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`};
+    const html=`<details class="lpg lpshr"${shrOpen?" open":""}><summary>${esc(GROUPS_ACT(act))} shrines${dname?` · ${esc(dname)}`:""} <span>${n} / ${list.length} restored</span></summary>`+
+      (todo.length?`<ul>${todo.map(row).join("")}</ul>`:`<p class="note lpqnote">Every shrine in this act is restored.</p>`)+
+      (got.length?`<button type="button" class="lpmore${shrDone?" on":""}" data-shrdone>${shrDone?"Hide":"Show"} restored (${got.length}) ${shrDone?"▴":"▾"}</button>${shrDone?`<ul class="lpgot">${got.map(row).join("")}</ul>`:""}`:"")+"</details>";
     if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}}
-  let shrOpen=true;
+  let shrOpen=true,shrDone=false;
   const GROUPS_ACT=g=>GROUP_NAMES[g]||g;
 
   function rowsFor(a){
@@ -1911,7 +1945,7 @@ const LivePlay=(()=>{
     $("#lpAuto").hidden=st.auto;$("#lpPick").value=st.area||"";
     if(!a){$("#lpList").innerHTML='<p class="note">Play a character and Live Play picks up the area you\'re in. You can also choose an area above.</p>';return}
     const src=GTMAP+"areas/"+NUM(a.id);if($("#lpMap").dataset.src!==src){locOn="";$("#lpMap").dataset.src=src;$("#lpMap").src=src}
-    $("#lpList").innerHTML=rowsFor(a);drawShrines();drawQuests()}
+    drawShrines();drawQuests()}
   function fillPicker(){
     const ow=GT.byMap.a79.slice().sort((p,q)=>p.name.localeCompare(q.name));
     const caves=Object.values(GT.areas).filter(a=>a.map!=="a79").sort((p,q)=>(GT.maps[p.map].name+p.name).localeCompare(GT.maps[q.map].name+q.name));
@@ -1930,10 +1964,12 @@ const LivePlay=(()=>{
   $("#lpAdBtn").onclick=()=>{try{localStorage.setItem("gt-showads",localStorage.getItem("gt-showads")==="1"?"0":"1")}catch(e){}adBtn()};adBtn();
   $("#lpPick").onchange=e=>{if(!e.target.value)return;st.area=e.target.value;st.auto=false;keep();draw();drawStatus()};
   $("#lpAuto").onclick=()=>{st.auto=true;if(st.lastAuto)st.area=st.lastAuto;keep();draw();drawStatus()};
-  $("#lpQuests").onclick=e=>{const L=e.target.closest("[data-loc]");
+  $("#lpQuests").onclick=e=>{const V=e.target.closest("[data-qview]");if(V){qView=qView===V.dataset.qview?"":V.dataset.qview;drawQuests();return}
+    const L=e.target.closest("[data-loc]");
     if(L){e.stopPropagation();goLoc(L.dataset.loc);return}
     const q=e.target.closest("[data-lpq]");if(q){const k=q.dataset.lpq;qOpen.has(k)?qOpen.delete(k):qOpen.add(k);drawQuests()}};
-  $("#lpShrines").addEventListener("click",e=>{const L=e.target.closest("[data-loc]");if(L){e.preventDefault();goLoc(L.dataset.loc)}});
+  $("#lpShrines").addEventListener("click",e=>{const L=e.target.closest("[data-loc]");if(L){e.preventDefault();goLoc(L.dataset.loc);return}
+    if(e.target.closest("[data-shrdone]")){shrDone=!shrDone;drawShrines()}});
   $("#lpShrines").addEventListener("toggle",e=>{if(e.target.matches&&e.target.matches(".lpshr")){shrOpen=e.target.open;const b=$("#lpShrines");b.dataset.h=""}},true);
   $("#lpQuests").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-qsec]");if(d)QSEC[d.dataset.qsec]=d.open},true);
   $("#lpList").onclick=e=>{const g=e.target.closest("[data-lpgo]");if(g){const m=GT.byMap[g.dataset.lpgo];const a=m&&m.sort((p,q)=>q.size-p.size)[0];if(a){st.area=a.id;st.auto=false;keep();draw();drawStatus()}return}
