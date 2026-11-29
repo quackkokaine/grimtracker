@@ -2515,10 +2515,11 @@ const LivePlay=(()=>{
     const a=GT&&st.area&&GT.areas[st.area],box=$("#lpShrines");if(!box)return;
     const act=currentAct(a);if(!act){box.innerHTML="";return}
     const c=S.chars.find(x=>st.following&&x.id===st.following.id),dk=st.following?st.following.diff.toLowerCase():"normal";
-    const done=c&&c.done&&c.done[dk]||{};const list=SHRINES.filter(s=>s.g===act);
+    const done=c&&c.done&&c.done[dk]||{};const list=SHRINES.filter(s=>s.g===act&&(!st.following||s.req[dk]!=null));
+    const dname=st.following?st.following.diff:"";
     const sp=st.spot&&Date.now()-st.spot.at<15000?st.spot:null;const mapNow=a&&a.map;
     const n=list.filter(s=>done[s.id]).length;
-    box.innerHTML=`<details class="lpg lpshr" open><summary>${esc(GROUPS_ACT(act))} shrines <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
+    box.innerHTML=`<details class="lpg lpshr" open><summary>${esc(GROUPS_ACT(act))} shrines${dname?` · ${esc(dname)}`:""} <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
       const q=shrineSpot(s);const near=sp&&q&&q.map===mapNow&&Math.hypot(q.gx-sp.gx,q.gy-sp.gy)<NEAR;
       const here=near||(q&&a&&q.area===a.id);
       return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>"}
