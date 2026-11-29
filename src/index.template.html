@@ -1717,7 +1717,7 @@ const LivePlay=(()=>{
           const a=locate(key,parseFow(new Uint8Array(await b.arrayBuffer())));w.lastRead=f.mtime;if(!live){lastData=f.mtime;liveSrc="fog"}
           if(!live&&a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}else keep()}}}
       st.following={name:w.char.name,diff:w.diff,id:w.char.id};drawStatus();
-      questTick(w).catch(e=>{qErr=e.message});
+      questTick(w).catch(e=>{qErr=e.message});drawShrines();
     }catch(e){status("Live Play hit a snag: "+esc(e.message))}
   }
 
@@ -1815,16 +1815,18 @@ const LivePlay=(()=>{
     return best&&best.g}
   function drawShrines(){
     const a=GT&&st.area&&GT.areas[st.area],box=$("#lpShrines");if(!box)return;
-    const act=currentAct(a);if(!act){box.innerHTML="";return}
+    const act=currentAct(a);if(!act){box.innerHTML="";box.dataset.h="";return}
     const c=S.chars.find(x=>st.following&&x.id===st.following.id),dk=st.following?st.following.diff.toLowerCase():"normal";
     const done=c&&c.done&&c.done[dk]||{};const list=SHRINES.filter(s=>s.g===act&&(!st.following||s.req[dk]!=null));
     const dname=st.following?st.following.diff:"";
     const sp=st.spot&&Date.now()-st.spot.at<15000?st.spot:null;const mapNow=a&&a.map;
     const n=list.filter(s=>done[s.id]).length;
-    box.innerHTML=`<details class="lpg lpshr" open><summary>${esc(GROUPS_ACT(act))} shrines${dname?` · ${esc(dname)}`:""} <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
+    const html=`<details class="lpg lpshr"${shrOpen?" open":""}><summary>${esc(GROUPS_ACT(act))} shrines${dname?` · ${esc(dname)}`:""} <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
       const q=shrineSpot(s);const near=sp&&q&&q.map===mapNow&&Math.hypot(q.gx-sp.gx,q.gy-sp.gy)<NEAR;
       const here=near||(q&&a&&q.area===a.id);
-      return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>"}
+      return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>";
+    if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}}
+  let shrOpen=true;
   const GROUPS_ACT=g=>GROUP_NAMES[g]||g;
 
   function rowsFor(a){
@@ -1873,6 +1875,7 @@ const LivePlay=(()=>{
   $("#lpPick").onchange=e=>{if(!e.target.value)return;st.area=e.target.value;st.auto=false;keep();draw();drawStatus()};
   $("#lpAuto").onclick=()=>{st.auto=true;if(st.lastAuto)st.area=st.lastAuto;keep();draw();drawStatus()};
   $("#lpQuests").onclick=e=>{const q=e.target.closest("[data-lpq]");if(q){const k=q.dataset.lpq;qOpen.has(k)?qOpen.delete(k):qOpen.add(k);drawQuests()}};
+  $("#lpShrines").addEventListener("toggle",e=>{if(e.target.matches&&e.target.matches(".lpshr")){shrOpen=e.target.open;const b=$("#lpShrines");b.dataset.h=""}},true);
   $("#lpQuests").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-qsec]");if(d)QSEC[d.dataset.qsec]=d.open},true);
   $("#lpList").onclick=e=>{const g=e.target.closest("[data-lpgo]");if(g){const m=GT.byMap[g.dataset.lpgo];const a=m&&m.sort((p,q)=>q.size-p.size)[0];if(a){st.area=a.id;st.auto=false;keep();draw();drawStatus()}return}
     const li=e.target.closest("[data-lpobj]");if(li){$("#lpMap").src=GTMAP+"objects/"+NUM(li.dataset.lpobj);$("#lpMap").dataset.src=""}};
