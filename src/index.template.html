@@ -210,6 +210,25 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .livewin header .tagline,.livewin header .sub{display:none}
 .livewin header .hwrap{max-width:none;padding:10px 22px}
 .livewin header img{height:54px;width:auto}
+.lpchar{display:none}
+.livewin .lpchar:not([hidden]){display:grid;grid-template-columns:minmax(230px,1.3fr) repeat(3,minmax(108px,1fr));gap:10px;margin:0 auto;flex:0 1 860px;min-width:0}
+.livewin .lpchar .card{padding:8px 12px;margin:0;min-width:0}
+.livewin .lpchar .charcard{gap:12px}
+.livewin .lpchar .charcard .sig{width:46px;height:46px;flex:none}.livewin .lpchar .charcard .sig .skull{width:38px;height:38px}
+.livewin .lpchar .charcard .nm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.livewin .lpchar .charcard .meta{font-size:13px;margin:0}
+.livewin .lpchar .mast{gap:5px;margin-top:4px}.livewin .lpchar .mast span{font-size:12px;padding:1px 7px}
+.livewin .lpchar .charbtns{display:none}
+.livewin .lpchar .stat .label{font-size:10.5px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.livewin .lpchar .stat .val{font-size:22px;margin-top:2px}.livewin .lpchar .stat .val span{font-size:13px}
+.livewin .lpchar .stat .bar{margin-top:6px}
+@media (max-width:1100px){.livewin .lpchar:not([hidden]){grid-template-columns:minmax(200px,1fr) repeat(3,92px)}.livewin .lpchar .mast{display:none}}
+@media (max-width:860px){.livewin .lpchar:not([hidden]){display:none}}
+.lpqobj li>span{flex:1}
+.lpqloc{flex:none;margin-left:auto;font:inherit;font-size:11.5px;letter-spacing:.04em;padding:2px 9px;border-radius:5px;border:1px solid var(--line);background:#1b1c1f;color:var(--bone);cursor:pointer}
+.lpqloc:hover{border-color:var(--ember);color:#ffd79a}
+.lpqloc.on{border-color:var(--ember);background:rgba(240,179,94,.16);color:#ffd79a}
+.lpqstep{display:flex;align-items:center;gap:8px}.lpqstep>span{flex:1}
 #liveView{max-width:none;padding:0 22px 18px}
 .lphead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 4px}
 .lplabel{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ember);font-weight:700}
@@ -259,7 +278,7 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpqstep{margin-top:4px;color:#ffd79a;font-size:14px}
 .lpqstep::before{content:"▸ ";color:var(--ember)}
 .lpqobj{list-style:none;margin:2px 0 0;padding:0 0 0 14px !important}
-.lpqobj li{display:block !important;padding:1px 0 !important;font-size:13.5px;color:#d8d2c8;cursor:inherit}
+.lpqobj li{display:flex !important;align-items:center;gap:8px;padding:2px 0 !important;font-size:13.5px;color:#d8d2c8;cursor:inherit}
 .lpqobj li::before{content:"○ ";color:var(--muted)}
 .lpqobj li:hover{background:none !important}
 .lpqdesc{margin-top:6px;padding:8px 10px;border-left:2px solid var(--ember);background:rgba(255,255,255,.03);font-size:13.5px;line-height:1.45;color:#cfc8bd;border-radius:0 6px 6px 0}
@@ -440,6 +459,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
       <span class="tagline">Grim Dawn character and shrine tracker</span>
     </a>
     <a class="btn red" id="backLink" href="#" hidden>← Back to tracker</a>
+    <div class="lpchar summary" id="lpChar" hidden></div>
     <div class="charbar" id="charbar">
       <select id="charSel" aria-label="Character"></select>
       <button class="btn" id="newChar">+ New character</button>
@@ -1584,7 +1604,9 @@ const LivePlay=(()=>{
     for(const m of Object.keys(maps)){if(m==="a79")continue;const seen=new Set([m]);let q=[m];
       for(let k=0;k<8&&q.length&&!entrance[m];k++){const nq=[];for(const x of q)for(const t of adj[x]||[]){if(t.mapId==="a79"){entrance[m]=[maps.a79.x+t.x,maps.a79.y+t.y];break}if(!seen.has(t.mapId)){seen.add(t.mapId);nq.push(t.mapId)}}q=nq}}
     const objById={};for(const a of Object.values(areas))for(const o of a.objs)objById[o.id]=o;
-    GT={maps,areas,byMap,entrance,objById};
+    // everyone else with a name (quest givers and the like): only used to locate quest objectives
+    const npcs=[];for(const [oid,o] of Object.entries(W.mapObjects.npcs||{})){const a=areas[o.mapAreaId];const n=nm(o.tag).replace(/\{\^.\}/g,"");if(a&&n)npcs.push({id:oid,n,map:a.map,x:o.x,y:o.y})}
+    GT={maps,areas,byMap,entrance,objById,npcs};
   }
   const inPoly=(poly,x,y)=>{let c=false;for(const ring of poly)for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];
     if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
@@ -1717,7 +1739,7 @@ const LivePlay=(()=>{
           const a=locate(key,parseFow(new Uint8Array(await b.arrayBuffer())));w.lastRead=f.mtime;if(!live){lastData=f.mtime;liveSrc="fog"}
           if(!live&&a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}else keep()}}}
       st.following={name:w.char.name,diff:w.diff,id:w.char.id};drawStatus();
-      questTick(w).catch(e=>{qErr=e.message});drawShrines();
+      questTick(w).catch(e=>{qErr=e.message});drawShrines();drawChar();
     }catch(e){status("Live Play hit a snag: "+esc(e.message))}
   }
 
@@ -1776,7 +1798,7 @@ const LivePlay=(()=>{
       const k=String(d.uid),open=qOpen.has(k);const ia=inArea(d);
       const step=t.n&&!/^container\b/i.test(t.n)?t.n:"";
       return `<li class="lpq${ia?" lpqhere":""}${open?" lpqopen":""}" data-lpq="${k}" title="${open?"Hide":"Show"} the journal entry"><div class="lpqtop"><span class="lpn">${esc(d.n)}</span>${ia?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<span class="lpqcat">${esc(d.cat)}</span></div>`+
-        (step?`<div class="lpqstep">${esc(step)}</div>`:"")+(t.o.length?`<ul class="lpqobj">${t.o.map(o=>`<li>${esc(o)}</li>`).join("")}</ul>`:"")+
+        (step?`<div class="lpqstep"><span>${esc(step)}</span>${t.o.length?"":locBtn(step+" "+t.d)}</div>`:"")+(t.o.length?`<ul class="lpqobj">${t.o.map(o=>`<li><span>${esc(o)}</span>${locBtn(o)}</li>`).join("")}</ul>`:"")+
         (open&&t.d?`<div class="lpqdesc">${esc(t.d).replace(/\n/g,"<br>")}</div>`:"")+"</li>"}).join("");
     const inAct=x=>!act||x.d.g===act;
     const doneAct=rows.done.filter(inAct).sort(sortQ),newAct=rows.new.filter(inAct).sort(sortQ);
@@ -1787,6 +1809,41 @@ const LivePlay=(()=>{
     box.innerHTML=sec("active",`Current quests`,`${rows.active.length} active · ${totDone} done`,rows.active.length?`<ul>${act1}</ul>`:'<p class="note lpqnote">No quests in progress. Talk to the people marked with a ! in game.</p>',true)+
       sec("new",`Not started · ${esc(actName)}`,newAct.length,simple(newAct,"○"),false)+
       sec("done",`Completed · ${esc(actName)}`,doneAct.length,simple(doneAct,"✓"),false)}
+
+  /* the followed character, same card and devotion squares as the main page */
+  function drawChar(){
+    const box=$("#lpChar");if(!box)return;const c=st.following&&S.chars.find(x=>x.id===st.following.id);
+    if(!c){box.hidden=true;box.dataset.h="";return}
+    const dv=devo(c),dp=dv.total;
+    const stat=(label,val,pct,gold)=>`<div class="card stat"><div class="label">${label}</div><div class="val">${val}</div><div class="bar${gold?" gold":""}"><i style="width:${Math.min(100,pct)}%"></i></div></div>`;
+    const html=`<div class="card charcard${c.status==="fallen"?" dead":""}"><div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div style="min-width:0"><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span></div><div class="meta">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}${c.cls?" · "+esc(c.cls):""}</div>${c.snap?mastChips(c.snap.masteries):""}</div></div>`+
+      stat("Campaign devotion",dv.camp,dv.camp/CAP*100)+stat("Crucible devotion",dv.cruc,dv.cruc/CAP*100)+stat("Total devotion",`${dp}<span> / ${CAP}</span>`,dp/CAP*100,true);
+    if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}box.hidden=false}
+
+  /* Locate: match an objective's text to a named place on the Grimtools map (people, bosses, rifts, areas) */
+  let LOC=null;const locCache=new Map();
+  const LOCPRI={npc:3,boss:3,superboss:3,bounty:3,nemesis:3,qnpc:3,rift:2,shrine:2,lever:2,lore:1,trove:1,area:1};
+  function locIndex(){if(LOC)return LOC;LOC=[];
+    for(const a of Object.values(GT.areas)){if(a.name&&a.name.length>3)LOC.push({n:a.name.toLowerCase(),t:"area",id:a.id,map:a.map,x:a.x,y:a.y});
+      for(const o of a.objs)if(o.n&&o.n.length>3&&LOCPRI[o.t])LOC.push({n:o.n.toLowerCase(),t:o.t,id:o.id,map:o.map,x:o.x,y:o.y})}
+    for(const o of GT.npcs||[])if(o.n&&o.n.length>3)LOC.push({n:o.n.toLowerCase(),t:"qnpc",id:o.id,map:o.map,x:o.x,y:o.y});
+    return LOC}
+  function locate(text){
+    const lo=String(text||"").toLowerCase();if(!lo||!GT)return null;if(locCache.has(lo))return locCache.get(lo);
+    const hits=[];for(const x of locIndex()){let i=lo.indexOf(x.n);while(i>=0){const after=lo.slice(i+x.n.length,i+x.n.length+2);const b=lo[i-1],e=lo[i+x.n.length];
+        // whole words only; "Kasparov's Apprentice" is not Kasparov
+        if(!(b&&/[a-z0-9]/.test(b))&&!(e&&/[a-z0-9]/.test(e))&&!/^'s|^’s/.test(after)){hits.push(x);break}i=lo.indexOf(x.n,i+1)}}
+    // a shrine or rift named after its zone stands for the zone, not the objective
+    const areaN=new Set(hits.filter(x=>x.t==="area").map(x=>x.n));
+    for(let i=hits.length-1;i>=0;i--)if(LOCPRI[hits[i].t]===2&&areaN.has(hits[i].n))hits.splice(i,1);
+    if(!hits.length){locCache.set(lo,null);return null}
+    const sp=st.spot,a=st.area&&GT.areas[st.area];
+    const dist=x=>{const m=GT.maps[x.map];if(!m)return 1e12;const gx=m.x+x.x,gy=m.y+x.y;if(sp)return Math.hypot(gx-sp.gx,gy-sp.gy);if(a){const am=GT.maps[a.map];return am?Math.hypot(gx-am.x-a.x,gy-am.y-a.y):1e12}return 0};
+    hits.sort((p,q)=>(LOCPRI[q.t]-LOCPRI[p.t])||(q.n.length-p.n.length)||(dist(p)-dist(q)));
+    const best=hits[0];locCache.set(lo,best);return best}
+  let locOn="";
+  const locBtn=text=>{const x=locate(text);if(!x)return"";const k=(x.t==="area"?"a:":"o:")+x.id;
+    return `<button type="button" class="lpqloc${locOn===k?" on":""}" data-loc="${esc(k)}" title="Show ${esc(x.t==="area"?"this area":"where this is")} on the map">Locate</button>`};
 
   /* screen */
   const NUM=id=>String(id).replace(/^\D+/,"");
@@ -1854,7 +1911,7 @@ const LivePlay=(()=>{
     $("#lpSub").textContent=a?(a.map==="a79"?"":GT.maps[a.map].name):"";
     $("#lpAuto").hidden=st.auto;$("#lpPick").value=st.area||"";
     if(!a){$("#lpList").innerHTML='<p class="note">Play a character and Live Play picks up the area you\'re in. You can also choose an area above.</p>';return}
-    const src=GTMAP+"areas/"+NUM(a.id);if($("#lpMap").dataset.src!==src){$("#lpMap").dataset.src=src;$("#lpMap").src=src}
+    const src=GTMAP+"areas/"+NUM(a.id);if($("#lpMap").dataset.src!==src){locOn="";$("#lpMap").dataset.src=src;$("#lpMap").src=src}
     $("#lpList").innerHTML=rowsFor(a);drawShrines();drawQuests()}
   function fillPicker(){
     const ow=GT.byMap.a79.slice().sort((p,q)=>p.name.localeCompare(q.name));
@@ -1874,7 +1931,10 @@ const LivePlay=(()=>{
   $("#lpAdBtn").onclick=()=>{try{localStorage.setItem("gt-showads",localStorage.getItem("gt-showads")==="1"?"0":"1")}catch(e){}adBtn()};adBtn();
   $("#lpPick").onchange=e=>{if(!e.target.value)return;st.area=e.target.value;st.auto=false;keep();draw();drawStatus()};
   $("#lpAuto").onclick=()=>{st.auto=true;if(st.lastAuto)st.area=st.lastAuto;keep();draw();drawStatus()};
-  $("#lpQuests").onclick=e=>{const q=e.target.closest("[data-lpq]");if(q){const k=q.dataset.lpq;qOpen.has(k)?qOpen.delete(k):qOpen.add(k);drawQuests()}};
+  $("#lpQuests").onclick=e=>{const L=e.target.closest("[data-loc]");
+    if(L){e.stopPropagation();const [k,id]=L.dataset.loc.split(":");locOn=L.dataset.loc;
+      const src=GTMAP+(k==="a"?"areas/":"objects/")+NUM(id);$("#lpMap").src=src;$("#lpMap").dataset.src="";drawQuests();return}
+    const q=e.target.closest("[data-lpq]");if(q){const k=q.dataset.lpq;qOpen.has(k)?qOpen.delete(k):qOpen.add(k);drawQuests()}};
   $("#lpShrines").addEventListener("toggle",e=>{if(e.target.matches&&e.target.matches(".lpshr")){shrOpen=e.target.open;const b=$("#lpShrines");b.dataset.h=""}},true);
   $("#lpQuests").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-qsec]");if(d)QSEC[d.dataset.qsec]=d.open},true);
   $("#lpList").onclick=e=>{const g=e.target.closest("[data-lpgo]");if(g){const m=GT.byMap[g.dataset.lpgo];const a=m&&m.sort((p,q)=>q.size-p.size)[0];if(a){st.area=a.id;st.auto=false;keep();draw();drawStatus()}return}
