@@ -1887,7 +1887,7 @@ const LivePlay=(()=>{
   let locOn="";
   const locKey=(k,title)=>`<button type="button" class="lpqloc${locOn===k?" on":""}" data-loc="${esc(k)}" title="${esc(title)}">Locate</button>`;
   const locBtn=text=>{const x=locateText(text);if(!x)return"";return locKey((x.t==="area"?"a:":"o:")+x.id,x.t==="area"?"Show this area on the map":"Show where this is on the map")};
-  function goLoc(k){const [t,id]=k.split(":");locOn=k;const src=GTMAP+(t==="a"?"areas/":"objects/")+NUM(id);$("#lpMap").src=src;$("#lpMap").dataset.src="";drawQuests();$("#lpShrines").dataset.h="";drawShrines()}
+  function goLoc(k){const [t,id]=k.split(":");locOn=k;shownMap="";const src=GTMAP+(t==="a"?"areas/":"objects/")+NUM(id);$("#lpMap").src=src;$("#lpMap").dataset.src="";drawQuests();$("#lpShrines").dataset.h="";drawShrines()}
 
   /* screen */
   const NUM=id=>String(id).replace(/^\D+/,"");
@@ -1953,13 +1953,16 @@ const LivePlay=(()=>{
       const chips=[["shrine","shrine"],["superboss","superboss"],["boss","boss"],["oneshot","chest"],["lore","lore"]].map(([t,w])=>{const k=n(t);return k?`<span class="lpchip">${k} ${w}${k>1&&w!=="lore"?"s":""}</span>`:""}).join("");
       return `<li class="lpcave" data-lpgo="${esc(cv.map)}" title="Show ${esc(cv.n)}"><span class="lpn">${esc(cv.n)}${cv.hidden?' <span class="lppill">secret</span>':""}</span><span class="lpchips">${chips}</span><span class="lpgo">›</span></li>`}).join("")+"</ul></details>";
     return h||'<p class="note">Nothing listed for this area.</p>'}
+  let shownMap="";
   function draw(){
     const a=GT&&st.area&&GT.areas[st.area];
     $("#lpArea").textContent=a?a.name:"Waiting for your character to move…";
     $("#lpSub").textContent=a?(a.map==="a79"?"":GT.maps[a.map].name):"";
     $("#lpAuto").hidden=st.auto;$("#lpPick").value=st.area||"";
     if(!a){$("#lpList").innerHTML='<p class="note">Play a character and Live Play picks up the area you\'re in. You can also choose an area above.</p>';return}
-    const src=GTMAP+"areas/"+NUM(a.id);if($("#lpMap").dataset.src!==src){locOn="";$("#lpMap").dataset.src=src;$("#lpMap").src=src}
+    // inside a cave or dungeon the map is the same for every sub-zone: keep it and only change the label
+    const src=GTMAP+"areas/"+NUM(a.id);const keepMap=a.map!=="a79"&&shownMap===a.map;
+    if(!keepMap&&$("#lpMap").dataset.src!==src){locOn="";$("#lpMap").dataset.src=src;$("#lpMap").src=src;shownMap=a.map}
     drawShrines();drawQuests()}
   function fillPicker(){
     const ow=GT.byMap.a79.slice().sort((p,q)=>p.name.localeCompare(q.name));
