@@ -2401,6 +2401,7 @@ const LivePlay=(()=>{
   const normRegion=r=>{r=String(r||"").toLowerCase().replace(/\\/g,"/");if(LV[r])return r;if(LV["levels/"+r])return "levels/"+r;
     const base=r.split("/").pop().replace(/\.lvl$/,"");return Object.keys(LV).find(k=>k.split("/").pop().replace(/\.lvl$/,"")===base)||null};
   let liveSrc="",liveRegion="",gameMsg="";
+  let pendArea="",lastLevel="";
   async function fromGame(){
     try{const w=await(await appFetch("/api/where")).json();
       if(!w.ok){gameMsg=w.error||"";return false}
@@ -2409,8 +2410,11 @@ const LivePlay=(()=>{
       const lv=LV[f],[px,,pz]=w.pos||[];let a=null;
       if(lv&&isFinite(px)&&isFinite(pz)&&Math.abs(px-32)<200&&Math.abs(pz-32)<200){const [gx,gy]=toGlobal(lv[0]+32-px,lv[1]+pz-32);a=areaAt(gx,gy,isUG(f));st.spot={gx,gy,ug:isUG(f),at:Date.now()}}
       a=a||areaForRegion(f);gameMsg="";
-      if(a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}}
-      liveSrc="game";lastData=Date.now();drawShrines();return true}catch(e){gameMsg=e.message;return false}}
+      // switch at once when the level changes (a cave, a rift); inside one level wait for a second
+      // reading so standing on a border doesn't bounce the map back and forth
+      if(a&&!HUBS.test(a.name)){st.lastAuto=a.id;
+        if(st.auto&&a.id!==st.area){const sure=f!==lastLevel||pendArea===a.id||!st.area;pendArea=a.id;if(sure){st.area=a.id;pendArea="";keep();draw()}}else pendArea=""}
+      lastLevel=f;liveSrc="game";lastData=Date.now();drawShrines();return true}catch(e){gameMsg=e.message;return false}}
 
   /* which character is being played: the one whose fog file changed last */
   let watch=[];  // {char, diff, path, mtime}
@@ -2429,13 +2433,7 @@ const LivePlay=(()=>{
       if(Date.now()-scanT>30000){scanT=Date.now();try{const x=appXhr("/api/state");if(x&&x.status===200)Object.assign(S,JSON.parse(x.responseText))}catch(e){}await scanChars()}
       const live=await fromGame();
       const w=pickWatch();if(!w){if(!live)status("Waiting for a synced character with explored map data…");else drawStatus();return}
-      const dir=w.path.replace(/\/map\.fow$/,"");
-      const r=await appFetch(`/api/ls?root=saves&p=${encodeURIComponent(dir)}`);const f=r.ok&&(await r.json()).find(e=>e.name.toLowerCase()==="map.fow");
-      const key=w.char.id+"|"+w.diff;
-      if(f&&(f.mtime!==w.lastRead||!prevFow[key])){w.mtime=f.mtime;
-        const b=await appFetch(`/api/read?root=saves&p=${encodeURIComponent(w.path)}`);if(b.ok){
-          const a=locate(key,parseFow(new Uint8Array(await b.arrayBuffer())));w.lastRead=f.mtime;if(!live){lastData=f.mtime;liveSrc="fog"}
-          if(!live&&a&&!HUBS.test(a.name)){st.lastAuto=a.id;if(st.auto&&a.id!==st.area){st.area=a.id;keep();draw()}else keep()}}}
+      if(!live)liveSrc="";
       st.following={name:w.char.name,diff:w.diff,id:w.char.id};drawStatus();
       questTick(w).catch(e=>{qErr=e.message});drawShrines();drawChar();
     }catch(e){status("Live Play hit a snag: "+esc(e.message))}
@@ -2526,7 +2524,7 @@ const LivePlay=(()=>{
       for(const o of a.objs)if(o.n&&o.n.length>3&&LOCPRI[o.t])LOC.push({n:o.n.toLowerCase(),t:o.t,id:o.id,map:o.map,x:o.x,y:o.y})}
     for(const o of GT.npcs||[])if(o.n&&o.n.length>3)LOC.push({n:o.n.toLowerCase(),t:"qnpc",id:o.id,map:o.map,x:o.x,y:o.y});
     return LOC}
-  function locate(text){
+  function locateText(text){
     const lo=String(text||"").toLowerCase();if(!lo||!GT)return null;if(locCache.has(lo))return locCache.get(lo);
     const hits=[];for(const x of locIndex()){let i=lo.indexOf(x.n);while(i>=0){const after=lo.slice(i+x.n.length,i+x.n.length+2);const b=lo[i-1],e=lo[i+x.n.length];
         // whole words only; "Kasparov's Apprentice" is not Kasparov
@@ -2540,8 +2538,9 @@ const LivePlay=(()=>{
     hits.sort((p,q)=>(LOCPRI[q.t]-LOCPRI[p.t])||(q.n.length-p.n.length)||(dist(p)-dist(q)));
     const best=hits[0];locCache.set(lo,best);return best}
   let locOn="";
-  const locBtn=text=>{const x=locate(text);if(!x)return"";const k=(x.t==="area"?"a:":"o:")+x.id;
-    return `<button type="button" class="lpqloc${locOn===k?" on":""}" data-loc="${esc(k)}" title="Show ${esc(x.t==="area"?"this area":"where this is")} on the map">Locate</button>`};
+  const locKey=(k,title)=>`<button type="button" class="lpqloc${locOn===k?" on":""}" data-loc="${esc(k)}" title="${esc(title)}">Locate</button>`;
+  const locBtn=text=>{const x=locateText(text);if(!x)return"";return locKey((x.t==="area"?"a:":"o:")+x.id,x.t==="area"?"Show this area on the map":"Show where this is on the map")};
+  function goLoc(k){const [t,id]=k.split(":");locOn=k;const src=GTMAP+(t==="a"?"areas/":"objects/")+NUM(id);$("#lpMap").src=src;$("#lpMap").dataset.src="";drawQuests();$("#lpShrines").dataset.h="";drawShrines()}
 
   /* screen */
   const NUM=id=>String(id).replace(/^\D+/,"");
@@ -2550,9 +2549,9 @@ const LivePlay=(()=>{
     ["lever","Levers & switches"],["oneshot","One-time chests"],["locked","Locked chests"],["chest","Chests"],["trove","Treasure troves"],
     ["roguelike","Shattered chests"],["lore","Lore notes"],["rift","Rifts"],["totem","Monster totems"],["dungeon","Roguelike dungeons"],["npc","Merchants & services"]];
   const OPEN=new Set(["shrine","superboss","boss","secret","oneshot","lore","locked"]);
-  function status(t){const e=$("#lpStatus");if(e)e.innerHTML=t}
+  function status(t){const e=$("#lpStatus");if(e&&e.dataset.h!==t){e.dataset.h=t;e.innerHTML=t}}
   function drawStatus(){const f=st.following;if(!f)return;const ago=lastData?Math.max(0,Math.round((Date.now()-lastData)/1000)):null;
-    const src=liveSrc==="game"?`live from the game <span class="lpdbg">${esc(liveRegion.replace(/^.*[\\/]/,""))}</span>`:`from your explored map${ago!=null?`, saved ${ago<90?ago+"s":Math.round(ago/60)+" min"} ago`:""}${gameMsg&&gameMsg!=="Grim Dawn is not running"?` <span class="lpdbg">(live: ${esc(gameMsg)})</span>`:""}`;
+    const src=liveSrc==="game"?`live from the game <span class="lpdbg">${esc(liveRegion.replace(/^.*[\\/]/,""))}</span>`:`start Grim Dawn to follow your character${ago!=null?` (last seen ${ago<90?ago+"s":Math.round(ago/60)+" min"} ago)`:""}${gameMsg&&gameMsg!=="Grim Dawn is not running"?` <span class="lpdbg">(live: ${esc(gameMsg)})</span>`:""}`;
     status(`<span class="dot ok"></span>Following <b>${esc(f.name)}</b> · ${esc(f.diff)} · ${src}${st.auto?"":" · <b>pinned</b>"}`)}
   /* this act's devotion shrines, lit up when you're close to one */
   const NEAR=75;  // map pixels, about 50 game units
@@ -2579,7 +2578,7 @@ const LivePlay=(()=>{
     const html=`<details class="lpg lpshr"${shrOpen?" open":""}><summary>${esc(GROUPS_ACT(act))} shrines${dname?` · ${esc(dname)}`:""} <span>${n} / ${list.length} restored</span></summary><ul>`+list.map(s=>{
       const q=shrineSpot(s);const near=sp&&q&&q.map===mapNow&&Math.hypot(q.gx-sp.gx,q.gy-sp.gy)<NEAR;
       const here=near||(q&&a&&q.area===a.id);
-      return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>";
+      return `<li class="${here?"lpnear":""}${done[s.id]?" lpdone":""}" data-lpobj="o${s.id}"><span class="lpn">${esc(s.zone)}${s.name&&s.name!==s.zone?` <i>${esc(s.name)}</i>`:""}</span>${here?`<span class="lppill lpglow">${near?"You're here":"In this area"}</span>`:""}${!done[s.id]&&q?locKey("o:o"+s.id,"Show this shrine on the map"):""}${done[s.id]?'<b class="lpok">✓</b>':'<b class="lpno">○</b>'}</li>`}).join("")+"</ul></details>";
     if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}}
   let shrOpen=true;
   const GROUPS_ACT=g=>GROUP_NAMES[g]||g;
@@ -2630,9 +2629,9 @@ const LivePlay=(()=>{
   $("#lpPick").onchange=e=>{if(!e.target.value)return;st.area=e.target.value;st.auto=false;keep();draw();drawStatus()};
   $("#lpAuto").onclick=()=>{st.auto=true;if(st.lastAuto)st.area=st.lastAuto;keep();draw();drawStatus()};
   $("#lpQuests").onclick=e=>{const L=e.target.closest("[data-loc]");
-    if(L){e.stopPropagation();const [k,id]=L.dataset.loc.split(":");locOn=L.dataset.loc;
-      const src=GTMAP+(k==="a"?"areas/":"objects/")+NUM(id);$("#lpMap").src=src;$("#lpMap").dataset.src="";drawQuests();return}
+    if(L){e.stopPropagation();goLoc(L.dataset.loc);return}
     const q=e.target.closest("[data-lpq]");if(q){const k=q.dataset.lpq;qOpen.has(k)?qOpen.delete(k):qOpen.add(k);drawQuests()}};
+  $("#lpShrines").addEventListener("click",e=>{const L=e.target.closest("[data-loc]");if(L){e.preventDefault();goLoc(L.dataset.loc)}});
   $("#lpShrines").addEventListener("toggle",e=>{if(e.target.matches&&e.target.matches(".lpshr")){shrOpen=e.target.open;const b=$("#lpShrines");b.dataset.h=""}},true);
   $("#lpQuests").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-qsec]");if(d)QSEC[d.dataset.qsec]=d.open},true);
   $("#lpList").onclick=e=>{const g=e.target.closest("[data-lpgo]");if(g){const m=GT.byMap[g.dataset.lpgo];const a=m&&m.sort((p,q)=>q.size-p.size)[0];if(a){st.area=a.id;st.auto=false;keep();draw();drawStatus()}return}
