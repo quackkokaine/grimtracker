@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GrimTracker · Grim Dawn character and shrine tracker</title>
+<title>GrimTracker · Grim Dawn live tracking tool</title>
 <link rel="icon" href="assets/logo.webp">
 <link rel="apple-touch-icon" href="assets/app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,6 +63,21 @@ main{max-width:1400px;margin:0 auto;padding:18px 20px 60px}
 .charcard.dead .sig{border-color:#555;background:#1c1c1c;color:#888}
 .charcard .nm{font-family:Cinzel;font-size:22px;color:var(--bone);line-height:1.25}
 .charcard .meta{color:var(--muted);font-size:15.5px;margin-top:2px}
+.charwrap{position:relative;min-width:0;display:flex}.charwrap>.charcard{flex:1;min-width:0}
+#charCard{position:relative;padding-right:52px}
+.charpick{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#1b1c1f;color:var(--bone);font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.charpick:hover,.charpick[aria-expanded="true"]{border-color:var(--ember);color:#ffd79a;background:rgba(224,138,69,.12)}
+.charpop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:max(100%,420px);max-height:min(70vh,640px);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;background:#141518;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.charpop[hidden]{display:none}
+.charpop-h{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:2px 4px}
+.charpop .pick{position:relative;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;margin:0;padding:12px 16px;gap:14px}
+.charpop .pick .sig{width:52px;height:52px;font-size:22px}.charpop .pick .sig .skull{width:44px;height:44px}
+.charpop .pick .nm{font-size:18px}.charpop .pick .meta{font-size:14px}
+.charpop .pick:hover,.charpop .pick:focus-visible{border-color:var(--ember);outline:none;background:#1d1e22}
+.charpop .pick.cur{border-color:var(--blood)}
+.pickcur{position:absolute;top:10px;right:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#ffd79a}
+.btn.livebtn{background:linear-gradient(#e0862a,#b8561c);border-color:#f0a050;color:#fff;font-weight:700;font-size:16.5px;padding:9px 18px;letter-spacing:.02em;box-shadow:0 2px 10px rgba(224,134,42,.3)}
+.btn.livebtn:hover{background:linear-gradient(#ee9636,#c8642a);border-color:#ffc27a}
 .badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:4px;border:1px solid}
 .badge.alive{color:var(--ok);border-color:#4a6234}
 .badge.dead{color:#ccc;border-color:#666;background:#2a2a2a}
@@ -203,7 +218,7 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .app .charbar,.app #backLink{margin-left:auto}
 .appreload.spin svg{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.applive{display:none;margin-left:8px}
+.applive{display:none}
 .app .applive{display:inline-flex}
 .livewin .applive,.livewin #charbar,.livewin #hallLink,.livewin #backLink{display:none!important}
 .livewin footer{display:none}
@@ -497,18 +512,17 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
   <div class="hwrap">
     <a class="brand" href="#" aria-label="GrimTracker home">
       <h1><img src="assets/logo.webp" alt="GrimTracker" width="380" height="126"></h1>
-      <span class="tagline">Grim Dawn character and shrine tracker</span>
+      <span class="tagline">Grim Dawn Live Tracking Tool</span>
     </a>
     <a class="btn red" id="backLink" href="#" hidden>← Back to tracker</a>
     <div class="lpchar summary" id="lpChar" hidden></div>
     <div class="charbar" id="charbar">
-      <select id="charSel" aria-label="Character"></select>
       <button class="btn" id="newChar">+ New character</button>
       <button class="btn ghost" id="editChar">Edit</button>
-      <a class="btn red" id="hallLink" href="#fallen">† Hall of the Fallen <span class="hc" id="hallCount"></span></a>
+      <button class="btn livebtn applive" id="liveBtn" title="Show the live map, quests and shrines for the character you're playing">▶ Live Play</button>
       <button class="btn ghost" id="backupBtn">Backup</button>
     </div>
-    <button class="btn ghost applive" id="liveBtn" title="Show the live map, quests and shrines for the character you're playing">▶ Live Play</button>
+    <a class="btn red" id="hallLink" href="#fallen">† Hall of the Fallen <span class="hc" id="hallCount"></span></a>
     <button class="btn ghost lpback" id="lpBack" title="Back to your characters and shrines">← Tracker</button>
     <button class="btn ghost appreload" id="appReload" title="Reload GrimTracker and check for updates" aria-label="Reload and check for updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   </div>
@@ -541,7 +555,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
     </details>
   </section>
   <section class="summary">
-    <div class="card charcard" id="charCard"></div>
+    <div class="charwrap"><div class="card charcard" id="charCard"></div><div class="charpop" id="charPop" role="menu" hidden></div></div>
     <div class="card stat">
       <div class="label">Campaign devotion</div>
       <div class="val" id="campVal">0</div>
@@ -1607,23 +1621,38 @@ const SKULL='<img class="skull" src="assets/skull.webp" alt="Hardcore" title="Ha
 // mastery colours, one per class
 const MCOL={"01":"#b8402e","02":"#e0862a","03":"#9152c4","04":"#3f9a62","05":"#3d7fd6","06":"#7f8f2a","07":"#2bb3c0","08":"#7fc94e","09":"#d4a92a","10":"#a3282b"};
 const mastChips=(ms,big)=>ms&&ms.length?`<div class="mast${big?" big":""}">${ms.map(m=>`<span style="--c:${MCOL[m.id]||"#8a8a8a"}">${esc(m.name)}<i>${big?"Level ":""}${m.level}</i></span>`).join("")}</div>`:"";
+// a character card's contents (the main page card, and each card in the character switcher)
+function charCardInner(c,buttons){
+  return `<div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span>${c.link?' <span class="tag sync" title="Updated from your save files">SYNCED</span>':""}</div><div class="meta">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}${c.cls?" · "+esc(c.cls):""}</div>${c.snap?mastChips(c.snap.masteries):""}${buttons&&c.snap?`<div class="charbtns"><button class="btn sm" data-stats="${c.id}">View stats</button>${c.snap.gear?`<button class="btn sm" data-gear="${c.id}">View gear</button>`:""}</div>`:""}</div>`}
+function openCharPop(){
+  const pop=$("#charPop"),real=S.chars.filter(x=>!x.sample);
+  // living characters first, then the fallen; highest level first within each
+  const list=real.slice().sort((a,b)=>((a.status==="fallen")-(b.status==="fallen"))||((b.level||0)-(a.level||0)));
+  pop.innerHTML=`<div class="charpop-h">Switch character</div>`+list.map(x=>`<button type="button" class="card charcard pick${x.status==="fallen"?" dead":""}${x.id===S.active?" cur":""}" data-pick="${x.id}">${charCardInner(x,false)}${x.id===S.active?'<span class="pickcur">Showing</span>':""}</button>`).join("");
+  pop.hidden=false;const b=$("#charPick");if(b)b.setAttribute("aria-expanded","true");
+  const f=pop.querySelector(".pick.cur")||pop.querySelector(".pick");if(f)f.focus({preventScroll:true});
+}
+function closeCharPop(){const pop=$("#charPop");if(!pop||pop.hidden)return;pop.hidden=true;const b=$("#charPick");if(b)b.setAttribute("aria-expanded","false")}
+document.addEventListener("click",e=>{
+  if(e.target.closest("#charPick")){e.stopPropagation();$("#charPop").hidden?openCharPop():closeCharPop();return}
+  const p=e.target.closest("[data-pick]");if(p){S.active=p.dataset.pick;save();closeCharPop();render();return}
+  if(!e.target.closest("#charPop"))closeCharPop();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCharPop()});
 /* ---------- RENDER ---------- */
 function render(){
   const c=cur();
-  // character select
-  const sel=$("#charSel");
   const real=S.chars.filter(x=>!x.sample);
-  sel.innerHTML=(c&&!c.sample?"":`<option value="" selected disabled>${real.length?"Choose a character":"No characters yet"}</option>`)+real.map(x=>`<option value="${x.id}" ${x.id===S.active?"selected":""}>${x.status==="fallen"?"† ":""}${esc(x.name)}</option>`).join("");
   $("#editChar").disabled=!c;
 
   // character card
   const cc=$("#charCard");
   if(c){
     cc.className="card charcard"+(c.status==="fallen"?" dead":"");
-    cc.innerHTML=`<div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span>${c.link?' <span class="tag sync" title="Updated from your save files">SYNCED</span>':""}</div><div class="meta">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}${c.cls?" · "+esc(c.cls):""}</div>${c.snap?mastChips(c.snap.masteries):""}${c.snap?`<div class="charbtns"><button class="btn sm" data-stats="${c.id}">View stats</button>${c.snap.gear?`<button class="btn sm" data-gear="${c.id}">View gear</button>`:""}</div>`:""}</div>`;
+    cc.innerHTML=charCardInner(c,true)+(real.length>1?`<button type="button" class="charpick" id="charPick" aria-haspopup="true" aria-expanded="false" title="Switch character" aria-label="Switch character">▾</button>`:"");
   } else {
     cc.className="card charcard";
-    cc.innerHTML=`<div class="sig">+</div><div><div class="nm">No character</div><div class="meta">Create one to start tracking.</div></div>`;
+    cc.innerHTML=`<div class="sig">+</div><div><div class="nm">No character</div><div class="meta">${real.length?"Pick one to start tracking.":"Create one to start tracking."}</div></div>`+(real.length?`<button type="button" class="charpick" id="charPick" aria-haspopup="true" aria-expanded="false" title="Switch character" aria-label="Switch character">▾</button>`:"");
   }
   $("#lockedNote").innerHTML=c&&c.status==="fallen"?`<div class="locked">† ${esc(c.name)} has fallen${c.cause?" (“"+esc(c.cause)+"”)":""}. This checklist is read-only. <a href="#fallen">See the Hall of the Fallen</a>.</div>`:"";
 
@@ -1750,7 +1779,7 @@ function route(){
     document.title="Live Play · GrimTracker";if(APP)setTimeout(()=>LivePlay.start());return}
   $("#trackerView").hidden=fallen;$("#fallenView").hidden=!fallen;
   $("#charbar").hidden=fallen;$("#hallLink").hidden=fallen;$("#backLink").hidden=!fallen;
-  document.title=fallen?"Hall of the Fallen · GrimTracker":"GrimTracker · Grim Dawn character and shrine tracker";
+  document.title=fallen?"Hall of the Fallen · GrimTracker":"GrimTracker · Grim Dawn live tracking tool";
   scrollTo(0,0);render();
 }
 addEventListener("hashchange",route);
@@ -1864,7 +1893,6 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("toggle",e=>{const g=e.target.dataset&&e.target.dataset.g;if(g){S.open[g]=e.target.open;save()}},true);
 
-$("#charSel").onchange=e=>{S.active=e.target.value;save();render()};
 $("#search").oninput=()=>renderList(cur());
 $("#hideDone").onchange=e=>{S.hideDone=e.target.checked;save();render()};
 $("#fightOnly").onchange=e=>{S.fightOnly=e.target.checked;save();render()};
