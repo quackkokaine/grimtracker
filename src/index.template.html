@@ -236,7 +236,6 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .livewin header .appreload{margin-left:6px;padding:7px 9px}.livewin header .appreload svg{width:18px;height:18px}
 .lpchar{display:none}
 .livewin .lpchar:not([hidden]){display:grid;grid-template-columns:minmax(0,2.3fr) repeat(3,minmax(0,1fr));gap:8px;margin:0 auto;flex:0 1 1000px;min-width:0}
-.livewin .lpcls.haschips{display:none}
 .livewin .lpchar .card{padding:5px 10px;margin:0;min-width:0;border-radius:8px}
 .livewin .lpchar .charcard{gap:10px;align-items:center}
 .livewin .lpchar .charcard>div:last-child{min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center}
@@ -252,7 +251,7 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .livewin .lpchar .stat .label{font-size:9.5px;letter-spacing:.09em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .livewin .lpchar .stat .val{font-size:18px;margin-top:0;line-height:1.15}.livewin .lpchar .stat .val span{font-size:11.5px}
 .livewin .lpchar .stat .bar{margin-top:4px;height:4px}
-@media (max-width:1250px){.livewin .lpchar .mast{display:none}.livewin .lpcls.haschips{display:inline}.livewin .lpchar .charcard>div:last-child{grid-template-columns:1fr}}
+@media (max-width:1250px){.livewin .lpchar .mast{display:none}.livewin .lpchar .charcard>div:last-child{grid-template-columns:1fr}}
 @media (max-width:1150px){.livewin .lpchar .lpdv{display:none}}
 @media (max-width:1050px){.livewin .lpchar:not([hidden]){grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,78px))}.livewin .lpchar .stat .label{font-size:8.5px}}
 @media (max-width:860px){.livewin .lpchar:not([hidden]){display:none}}
@@ -475,6 +474,9 @@ li.lpqhere{background:rgba(214,150,60,.08)}
 .rtable th{color:var(--muted);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
 .rtable td{padding:6px;border-bottom:1px solid var(--line2);color:var(--bone)}
 .mast{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.clschip{--c:#8a8a8a;display:inline-flex;align-items:baseline;vertical-align:1px;margin-left:8px;border:1px solid var(--c);border-left:4px solid var(--c);border-radius:6px;padding:1px 9px;font-size:.86em;font-weight:700;color:#f1ece4;letter-spacing:.02em;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,#17181a),color-mix(in srgb,var(--c) 12%,#17181a))}
+.charcard.dead .clschip{--c:#5f5f5f!important;color:#9c9c9c}
+.livewin .lpchar .clschip{font-size:11.5px;padding:0 6px;border-left-width:3px;margin-left:6px}
 .mast span{--c:#8a8a8a;display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--c);border-left:4px solid var(--c);border-radius:6px;padding:3px 10px;font-size:13.5px;font-weight:700;color:#f1ece4;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,#17181a),color-mix(in srgb,var(--c) 10%,#17181a))}
 .mast span i{font-style:normal;font-weight:500;font-size:12px;color:#cfc9c0}
 .mast.big{gap:10px}.mast.big span{font-family:Cinzel;font-size:16px;padding:8px 16px;letter-spacing:.04em;flex:1 1 0;justify-content:space-between;min-width:160px}.mast.big span i{font-family:"Alegreya Sans";font-size:13px}
@@ -937,10 +939,20 @@ const CHECK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke=
 const SKULL='<img class="skull" src="assets/skull.webp" alt="Hardcore" title="Hardcore" width="48" height="64">';
 // mastery colours, one per class
 const MCOL={"01":"#b8402e","02":"#e0862a","03":"#9152c4","04":"#3f9a62","05":"#3d7fd6","06":"#7f8f2a","07":"#2bb3c0","08":"#7fc94e","09":"#d4a92a","10":"#a3282b"};
+// the class (both masteries together) gets its own colour: the two mastery colours mixed, then kept
+// bright and saturated enough to read on the dark cards
+function classColor(ms){const cols=(ms||[]).map(m=>MCOL[m.id]).filter(Boolean);if(!cols.length)return null;
+  const rgb=[0,1,2].map(i=>cols.reduce((t,c)=>t+parseInt(c.slice(1+2*i,3+2*i),16),0)/cols.length/255);
+  const mx=Math.max(...rgb),mn=Math.min(...rgb);let h=0,l=(mx+mn)/2,sat=mx===mn?0:(l>.5?(mx-mn)/(2-mx-mn):(mx-mn)/(mx+mn));
+  if(mx!==mn){const d=mx-mn,[r,g,b]=rgb;h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h/=6}
+  sat=Math.max(sat,.42);l=Math.min(Math.max(l,.5),.62);
+  const q=l<.5?l*(1+sat):l+sat-l*sat,pp=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?pp+(q-pp)*6*t:t<.5?q:t<2/3?pp+(q-pp)*(2/3-t)*6:pp};
+  return "#"+[h+1/3,h,h-1/3].map(t=>Math.round(f(t)*255).toString(16).padStart(2,"0")).join("")}
+const clsChip=(cls,ms)=>{if(!cls)return"";const c=classColor(ms);return c?`<span class="clschip" style="--c:${c}">${esc(cls)}</span>`:" · "+esc(cls)};
 const mastChips=(ms,big)=>ms&&ms.length?`<div class="mast${big?" big":""}">${ms.map(m=>`<span style="--c:${MCOL[m.id]||"#8a8a8a"}">${esc(m.name)}<i>${big?"Level ":""}${m.level}</i></span>`).join("")}</div>`:"";
 // a character card's contents (the main page card, and each card in the character switcher)
 function charCardInner(c,buttons){
-  return `<div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span>${c.link?' <span class="tag sync" title="Updated from your save files">SYNCED</span>':""}</div><div class="meta"><span class="lvl">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}</span>${c.cls?" · "+esc(c.cls):""}</div>${c.snap?mastChips(c.snap.masteries):""}${buttons&&c.snap?`<div class="charbtns"><button class="btn sm" data-stats="${c.id}">View stats</button>${c.snap.gear?`<button class="btn sm" data-gear="${c.id}">View gear</button>`:""}</div>`:""}</div>`}
+  return `<div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span>${c.link?' <span class="tag sync" title="Updated from your save files">SYNCED</span>':""}</div><div class="meta"><span class="lvl">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}</span>${clsChip(c.cls,c.snap&&c.snap.masteries)}</div>${c.snap?mastChips(c.snap.masteries):""}${buttons&&c.snap?`<div class="charbtns"><button class="btn sm" data-stats="${c.id}">View stats</button>${c.snap.gear?`<button class="btn sm" data-gear="${c.id}">View gear</button>`:""}</div>`:""}</div>`}
 function openCharPop(){
   const pop=$("#charPop"),real=S.chars.filter(x=>!x.sample);
   // living characters first, then the fallen; highest level first within each
@@ -1069,7 +1081,7 @@ function renderHall(){
       ${x.sample?'<span class="tag example">EXAMPLE</span>':""}
       <div class="gface">
       <div class="gn${x.name.length>14?" long":""}">${esc(x.name)}</div>
-      <div class="gl">Level ${lvl(x)}${cls?" · "+esc(cls):""}</div>
+      <div class="gl">Level ${lvl(x)}${clsChip(cls,x.snap&&x.snap.masteries)}</div>
       <div class="gd">Fell ${when}</div>
       <div class="gs one"><div><b>${devo(x).total}<small> / ${CAP}</small></b><span>Devotion points · all sources</span></div></div>
       ${x.snap&&x.snap.masteries&&x.snap.masteries.length?mastChips(x.snap.masteries,false).replace('class="mast"','class="mast gm"'):""}
@@ -1924,7 +1936,7 @@ const LivePlay=(()=>{
     if(!c){box.hidden=true;box.dataset.h="";return}
     const dv=devo(c),dp=dv.total;
     const stat=(label,val,pct,gold)=>`<div class="card stat"><div class="label">${label}</div><div class="val">${val}</div><div class="bar${gold?" gold":""}"><i style="width:${Math.min(100,pct)}%"></i></div></div>`;
-    const html=`<div class="card charcard${c.status==="fallen"?" dead":""}"><div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div style="min-width:0"><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span></div><div class="meta"><span class="lvl">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}</span>${c.cls?`<span class="lpcls${c.snap&&c.snap.masteries&&c.snap.masteries.length?" haschips":""}"> · ${esc(c.cls)}</span>`:""}</div>${c.snap?mastChips(c.snap.masteries):""}</div></div>`+
+    const html=`<div class="card charcard${c.status==="fallen"?" dead":""}"><div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div style="min-width:0"><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span></div><div class="meta"><span class="lvl">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}</span>${clsChip(c.cls,c.snap&&c.snap.masteries)}</div>${c.snap?mastChips(c.snap.masteries):""}</div></div>`+
       stat('Campaign<span class="lpdv"> devotion</span>',dv.camp,dv.camp/CAP*100)+stat('Crucible<span class="lpdv"> devotion</span>',dv.cruc,dv.cruc/CAP*100)+stat('Total<span class="lpdv"> devotion</span>',`${dp}<span> / ${CAP}</span>`,dp/CAP*100,true);
     if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}box.hidden=false}
 
