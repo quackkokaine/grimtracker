@@ -317,6 +317,20 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .lpqscroll{flex:1 1 auto;min-height:0;overflow:auto}
 .lpqscroll>ul{padding:0 6px 4px}
 .lpqsub li{cursor:default}
+/* the quest box on the main page: fixed height, the list scrolls inside it */
+.mainq{margin-bottom:16px}
+.mainq .lpqbox{max-height:clamp(320px,62vh,640px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel,#17181b);border:1px solid var(--line);border-radius:12px}
+.mainq .lpqhead{flex:none}
+.mainq .lpqpanel{max-height:45%}
+.mainq .lpqscroll{flex:1 1 auto;min-height:0;overflow:auto}
+.mainq .lpqscroll>ul{list-style:none;margin:0;padding:0 6px 4px}
+.mainq .lpqscroll>ul>li.lpq{display:block;padding:7px 8px;border-bottom:1px solid var(--line2);cursor:pointer}
+.mainq .lpqscroll>ul>li.lpq:last-child{border-bottom:0}
+.mainq .lpqscroll>ul>li.lpq .lpqcat{display:none}
+.mainq .lpqsub{list-style:none;margin:0;padding:0 6px}
+.mainq .lpqsub li{display:flex;align-items:center;gap:6px;padding:4px 8px}
+.mainq .lpqsub li .lpn{flex:1}
+.mainq .lpqnote{padding:10px 12px;margin:0}
 .lplist{min-height:0}
 .lpshr li.lpdone .lpn{color:var(--muted)}
 .lpshr li.lpnear{background:rgba(214,150,60,.16);box-shadow:inset 0 0 0 1px rgba(240,179,94,.7),0 0 14px rgba(240,140,50,.35);animation:lpglow 1.6s ease-in-out infinite}
@@ -604,11 +618,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
         <div class="mapfoot"><span>Map: <a href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Grimtools World Map</a></span><a id="mapOpen" href="https://www.grimtools.com/map/" target="_blank" rel="noopener">Open full map ↗</a></div>
       </div>
 
-      <div class="card shop">
-        <h3 id="shopTitle">Items still needed</h3>
-        <ul id="shopList"></ul>
-        <p class="note" style="margin-top:8px">Numbers are how many shrines still want that item. The shrine itself shows the exact amount.</p>
-      </div>
+      <div id="mainQuests" class="mainq"></div>
 
       <div class="card">
         <h3 style="font-size:15px;color:var(--bone);margin-bottom:8px">Expansions you own</h3>
@@ -981,7 +991,7 @@ function render(){
   $("#hideDone").checked=S.hideDone;$("#fightOnly").checked=S.fightOnly;$("#spoilers").checked=S.spoilers;
   document.querySelectorAll("[data-exp]").forEach(i=>i.checked=!!S.exp[i.dataset.exp]);
 
-  renderList(c);renderShop(c);renderHall();renderMap();
+  renderList(c);renderHall();renderMap();try{LivePlay.refreshMain()}catch(e){}
 }
 
 function renderList(c){
@@ -1867,24 +1877,21 @@ const LivePlay=(()=>{
   const qOpen=new Set(),QSEC={};
   const gdText=t=>String(t||"").replace(/\{\^n\}/gi,"\n").replace(/\{\^[a-z]\}/gi,"").replace(/\^[a-z]/gi,"");
   function questStatus(p){if(p.tasks.some(t=>t.state===2))return"active";if(p.tasks.some(t=>t.state===3))return"done";return"new"}
-  function drawQuests(){
-    const box=$("#lpQuests");if(!box)return;
-    if(!QD){box.innerHTML="";return}
-    if(!QP){box.innerHTML=qErr?`<p class="note">Couldn't read this character's quests (${esc(qErr)}).</p>`:"";return}
-    const a=GT&&st.area&&GT.areas[st.area];const act=currentAct(a);
-    const here=new Set([a&&a.name,a&&GT.maps[a.map]&&GT.maps[a.map].name].filter(Boolean).map(x=>x.toLowerCase()));
+  // the quest box: current quests with their step, objectives and Locate buttons, plus Not started /
+  // Completed lists for one act. Used by Live Play and by the main page.
+  function questHTML(qp,ctx){
+    const act=ctx.act,here=ctx.here||new Set(),view=ctx.view||"",openSet=ctx.open||new Set();
     const rows={active:[],done:[],new:[]};
-    for(const p of QP.quests){const d=QD.get(p.uid>>>0);if(!d)continue;const s=questStatus(p);
+    for(const p of qp.quests){const d=QD.get(p.uid>>>0);if(!d)continue;const s=questStatus(p);
       if(s!=="active"&&d.bounty)continue;rows[s].push({d,p})}
     const pills=d=>(d.main?'<span class="lppill lp-main">Main</span>':d.bounty?'<span class="lppill lp-quest">Bounty</span>':"")+
       (d.r.skill?'<span class="lppill lp-reward">+Skill</span>':"")+(d.r.attr?'<span class="lppill lp-reward">+Attribute</span>':"");
     const inArea=d=>here.has(String(d.cat).toLowerCase());
-    // active: the step you're on, its objectives and the journal text
     const sortQ=(x,y)=>(inArea(y.d)-inArea(x.d))||(y.d.main-x.d.main)||x.d.n.localeCompare(y.d.n);
     rows.active.sort(sortQ);
     const act1=rows.active.map(({d,p})=>{
       const i=p.tasks.findIndex(t=>t.state===2);const t=d.t.find(x=>x.uid===(p.tasks[i].uid>>>0))||{n:"",o:[],d:""};
-      const k=String(d.uid),open=qOpen.has(k);const ia=inArea(d);
+      const k=String(d.uid),open=openSet.has(k);const ia=inArea(d);
       const step=t.n&&!/^container\b/i.test(t.n)?t.n:"";
       return `<li class="lpq${ia?" lpqhere":""}${open?" lpqopen":""}" data-lpq="${k}" title="${open?"Hide":"Show"} the journal entry"><div class="lpqtop"><span class="lpn">${esc(d.n)}</span>${ia?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<span class="lpqcat">${esc(d.cat)}</span></div>`+
         (step?`<div class="lpqstep"><span>${esc(step)}</span>${t.o.length?"":locBtn(step)||locBtn(t.d)||locBtn(d.cat)}</div>`:"")+(t.o.length?`<ul class="lpqobj">${t.o.map(o=>`<li><span>${esc(o)}</span>${locBtn(o)||locBtn(t.d)||locBtn(d.cat)}</li>`).join("")}</ul>`:"")+
@@ -1893,12 +1900,21 @@ const LivePlay=(()=>{
     const doneAct=rows.done.filter(inAct).sort(sortQ),newAct=rows.new.filter(inAct).sort(sortQ);
     const actName=act?GROUPS_ACT(act):"this act";
     const simple=(list,mark)=>list.length?`<ul class="lpqsub">${list.map(({d})=>`<li class="lpqmini${inArea(d)?" lpqhere":""}"><span class="lpn">${esc(d.n)}</span>${inArea(d)?'<span class="lppill lpglow">In this area</span>':""}${pills(d)}<b class="${mark==="✓"?"lpok":"lpno"}">${mark}</b></li>`).join("")}</ul>`:'<p class="note lpqnote">None.</p>';
-    const totDone=rows.done.length;
-    const tab=(id,label,n)=>`<button type="button" class="lpmore${qView===id?" on":""}" data-qview="${id}">${label} <b>${n}</b> ${qView===id?"▴":"▾"}</button>`;
-    box.innerHTML=`<section class="lpg lpqs lpqbox"><div class="lpqhead"><div class="lpqtitle">Current quests <span>${rows.active.length} active · ${totDone} done</span></div>`+
+    const tab=(id,label,n)=>`<button type="button" class="lpmore${view===id?" on":""}" data-qview="${id}">${label} <b>${n}</b> ${view===id?"▴":"▾"}</button>`;
+    return `<section class="lpg lpqs lpqbox"><div class="lpqhead"><div class="lpqtitle">${ctx.title||"Current quests"} <span>${rows.active.length} active · ${rows.done.length} done</span></div>`+
       `<div class="lpqtabs">${tab("new","Not started",newAct.length)}${tab("done","Completed",doneAct.length)}</div></div>`+
-      (qView?`<div class="lpqpanel"><div class="lpqpt">${qView==="new"?"Not started":"Completed"} · ${esc(actName)}</div>${qView==="new"?simple(newAct,"○"):simple(doneAct,"✓")}</div>`:"")+
+      (view?`<div class="lpqpanel"><div class="lpqpt">${view==="new"?"Not started":"Completed"} · ${esc(actName)}</div>${view==="new"?simple(newAct,"○"):simple(doneAct,"✓")}</div>`:"")+
       `<div class="lpqscroll">${rows.active.length?`<ul>${act1}</ul>`:'<p class="note lpqnote">No quests in progress. Talk to the people marked with a ! in game.</p>'}</div></section>`}
+  // the act most of your current quests are in (the main page has no "current area")
+  function questAct(qp){const c={};for(const p of qp.quests){const d=QD.get(p.uid>>>0);if(!d||d.bounty||questStatus(p)!=="active")continue;c[d.g]=(c[d.g]||0)+(d.main?3:1)}
+    return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||"a1"}
+  function drawQuests(){
+    const box=$("#lpQuests");if(!box)return;
+    if(!QD){box.innerHTML="";return}
+    if(!QP){box.innerHTML=qErr?`<p class="note">Couldn't read this character's quests (${esc(qErr)}).</p>`:"";return}
+    const a=GT&&st.area&&GT.areas[st.area];
+    const here=new Set([a&&a.name,a&&GT.maps[a.map]&&GT.maps[a.map].name].filter(Boolean).map(x=>x.toLowerCase()));
+    box.innerHTML=questHTML(QP,{act:currentAct(a),here,view:qView,open:qOpen})}
   let qView="";
 
   /* the followed character, same card and devotion squares as the main page */
@@ -2064,8 +2080,52 @@ const LivePlay=(()=>{
   $("#lpQuests").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("[data-qsec]");if(d)QSEC[d.dataset.qsec]=d.open},true);
   $("#lpList").onclick=e=>{const g=e.target.closest("[data-lpgo]");if(g){const m=GT.byMap[g.dataset.lpgo];const a=m&&m.sort((p,q)=>q.size-p.size)[0];if(a){st.area=a.id;st.auto=false;keep();draw();drawStatus()}return}
     const li=e.target.closest("[data-lpobj]");if(li){setScale(1);shownMap="";shownView=null;$("#lpMap").src=GTMAP+"objects/"+NUM(li.dataset.lpobj);$("#lpMap").dataset.src=""}};
-  return{start};
+  /* main page quest box (replaces the old "Still needed" list) */
+  let mPrep=null,mQP=null,mKey="",mWhen=0,mBusy=false,mErr="",mView="",mDn="";const mOpen=new Set();
+  function prepMain(){return mPrep||(mPrep=(async()=>{if(!GT)await loadGT();if(!QD)await loadQuestDefs()})().catch(e=>{mPrep=null;throw e}))}
+  const note=(title,msg)=>`<section class="lpg lpqbox"><div class="lpqhead"><div class="lpqtitle">${title}</div></div><p class="note lpqnote">${msg}</p></section>`;
+  async function refreshMain(force){
+    const box=$("#mainQuests");if(!box)return;
+    if(!APP){box.innerHTML=note("Quests","Quest tracking reads your game files, so it's part of the GrimTracker desktop app.");return}
+    const c=cur();
+    if(!c||!c.link||/#fallen-/.test(c.link)){box.dataset.h="";box.innerHTML=note("Quests",c&&c.status==="fallen"?"This character has fallen.":"Pick a synced character to see their quests.");mKey="";return}
+    if(mBusy)return;mBusy=true;
+    try{
+      if(!QD){if(!box.innerHTML)box.innerHTML=note("Quests","Reading the game's quests…");await prepMain()}
+      const dn=({normal:"Normal",elite:"Elite",ultimate:"Ultimate"})[S.diff]||"Normal";mDn=dn;
+      const dir=c.link.replace(/\\/g,"/")+"/levels_world001.map/"+dn,key=c.id+"|"+dn;
+      const r=await appFetch(`/api/ls?root=saves&p=${encodeURIComponent(dir)}`);
+      const f=r.ok&&(await r.json()).find(e=>e.name.toLowerCase()==="quests.gdd");
+      if(!f){mQP=null;mKey=key;mErr="";drawMain();return}
+      if(force||key!==mKey||f.mtime!==mWhen){const b=await appFetch(`/api/read?root=saves&p=${encodeURIComponent(dir+"/"+f.name)}`);
+        if(b.ok){try{mQP=GDQuest.parseProgress(new Uint8Array(await b.arrayBuffer()));mErr=""}catch(e){mQP=null;mErr=e.message}}
+        mKey=key;mWhen=f.mtime}
+      drawMain()}
+    catch(e){mErr=e.message;mQP=null;drawMain()}
+    finally{mBusy=false}}
+  function drawMain(){
+    const box=$("#mainQuests");if(!box)return;
+    if(!mQP){box.dataset.h="";box.innerHTML=note(`Quests${mDn?" · "+esc(mDn):""}`,mErr?"Couldn't read this character's quests ("+esc(mErr)+").":"No quests on this difficulty yet.");return}
+    const h=questHTML(mQP,{act:questAct(mQP),view:mView,open:mOpen,title:`Quests · ${esc(mDn)}`});
+    if(box.dataset.h!==h){const sc=box.querySelector(".lpqscroll"),top=sc?sc.scrollTop:0;box.dataset.h=h;box.innerHTML=h;const n=box.querySelector(".lpqscroll");if(n)n.scrollTop=top}}
+  function mainClick(e){
+    const V=e.target.closest("[data-qview]");if(V){mView=mView===V.dataset.qview?"":V.dataset.qview;drawMain();return}
+    const L=e.target.closest("[data-loc]");
+    if(L){e.stopPropagation();const [t,id]=L.dataset.loc.split(":");locOn=L.dataset.loc;
+      const url=GTMAP+(t==="a"?"areas/":"objects/")+NUM(id);
+      const holder=L.closest(".lpqobj li,.lpqstep"),txt=holder&&holder.querySelector("span")?holder.querySelector("span").textContent:"Quest objective";
+      const q=L.closest("[data-lpq]"),qn=q&&q.querySelector(".lpn")?q.querySelector(".lpn").textContent:"Quest";
+      S.sel=null;mapShown=null;save();render();
+      $("#mapHead").innerHTML=`<h3>${esc(txt)}</h3><div class="sub">${esc(qn)}</div>`;$("#mapOpen").href=url;
+      $("#mapWrap").innerHTML=`<div class="ph"><div>Loading map…</div></div><iframe src="${url}" title="Map location" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
+      if(innerWidth<=1080)$("#mapWrap").scrollIntoView({behavior:"smooth",block:"center"});
+      drawMain();return}
+    const q=e.target.closest("[data-lpq]");if(q){const k=q.dataset.lpq;mOpen.has(k)?mOpen.delete(k):mOpen.add(k);drawMain()}}
+  return{start,refreshMain,mainClick};
 })();
+if($("#mainQuests")){$("#mainQuests").addEventListener("click",e=>LivePlay.mainClick(e));
+  LivePlay.refreshMain();setInterval(()=>{if(!$("#trackerView").hidden)LivePlay.refreshMain()},5000)}
+
 if(APP)AppMode.start();else{Sync.resume();Game.resume()}
 // Live Play is a screen of the app: switch to it and back without leaving the window
 $("#liveBtn").onclick=()=>{location.hash="live"};
