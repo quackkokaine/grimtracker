@@ -208,21 +208,33 @@ body.synced #newChar,body.synced #editChar,body.synced #backupBtn{display:none}
 .livewin .applive,.livewin #charbar,.livewin #hallLink,.livewin #backLink{display:none!important}
 .livewin footer{display:none}
 .livewin header .tagline,.livewin header .sub{display:none}
-.livewin header .hwrap{max-width:none;padding:10px 22px}
-.livewin header img{height:54px;width:auto}
+.lpback{display:none}
+.livewin .lpback{display:inline-flex;margin-left:auto;white-space:nowrap}
+.livewin header .hwrap{max-width:none;padding:6px 18px;gap:12px;flex-wrap:nowrap;align-items:center}
+.livewin header .brand{flex:none}
+.livewin header img{height:46px;width:auto}
+.livewin header .appreload{margin-left:6px;padding:7px 9px}.livewin header .appreload svg{width:18px;height:18px}
 .lpchar{display:none}
-.livewin .lpchar:not([hidden]){display:grid;grid-template-columns:minmax(230px,1.3fr) repeat(3,minmax(108px,1fr));gap:10px;margin:0 auto;flex:0 1 860px;min-width:0}
-.livewin .lpchar .card{padding:8px 12px;margin:0;min-width:0}
-.livewin .lpchar .charcard{gap:12px}
-.livewin .lpchar .charcard .sig{width:46px;height:46px;flex:none}.livewin .lpchar .charcard .sig .skull{width:38px;height:38px}
-.livewin .lpchar .charcard .nm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.livewin .lpchar .charcard .meta{font-size:13px;margin:0}
-.livewin .lpchar .mast{gap:5px;margin-top:4px}.livewin .lpchar .mast span{font-size:12px;padding:1px 7px}
+.livewin .lpchar:not([hidden]){display:grid;grid-template-columns:minmax(0,2.3fr) repeat(3,minmax(0,1fr));gap:8px;margin:0 auto;flex:0 1 1000px;min-width:0}
+.livewin .lpcls.haschips{display:none}
+.livewin .lpchar .card{padding:5px 10px;margin:0;min-width:0;border-radius:8px}
+.livewin .lpchar .charcard{gap:10px;align-items:center}
+.livewin .lpchar .charcard>div:last-child{min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center}
+.livewin .lpchar .charcard .sig{width:38px;height:38px;flex:none;font-size:18px}.livewin .lpchar .charcard .sig .skull{width:32px;height:32px}
+.livewin .lpchar .charcard .nm{grid-column:1/-1;font-size:15.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.livewin .lpchar .charcard .nm .badge{font-size:10px;padding:0 5px}
+.livewin .lpchar .charcard .meta{font-size:12.5px;margin:0;white-space:nowrap}
+.livewin .lpchar .mast{flex-wrap:nowrap;gap:4px;margin:0;min-width:0;overflow:hidden}
+.livewin .lpchar .mast span{font-size:11.5px;padding:0 6px;border-left-width:3px;gap:4px;white-space:nowrap;flex:none}
+.livewin .lpchar .mast span i{font-size:10.5px}
 .livewin .lpchar .charbtns{display:none}
-.livewin .lpchar .stat .label{font-size:10.5px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.livewin .lpchar .stat .val{font-size:22px;margin-top:2px}.livewin .lpchar .stat .val span{font-size:13px}
-.livewin .lpchar .stat .bar{margin-top:6px}
-@media (max-width:1100px){.livewin .lpchar:not([hidden]){grid-template-columns:minmax(200px,1fr) repeat(3,92px)}.livewin .lpchar .mast{display:none}}
+.livewin .lpchar .stat{display:flex;flex-direction:column;justify-content:center}
+.livewin .lpchar .stat .label{font-size:9.5px;letter-spacing:.09em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.livewin .lpchar .stat .val{font-size:18px;margin-top:0;line-height:1.15}.livewin .lpchar .stat .val span{font-size:11.5px}
+.livewin .lpchar .stat .bar{margin-top:4px;height:4px}
+@media (max-width:1250px){.livewin .lpchar .mast{display:none}.livewin .lpcls.haschips{display:inline}.livewin .lpchar .charcard>div:last-child{grid-template-columns:1fr}}
+@media (max-width:1150px){.livewin .lpchar .lpdv{display:none}}
+@media (max-width:1050px){.livewin .lpchar:not([hidden]){grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,78px))}.livewin .lpchar .stat .label{font-size:8.5px}}
 @media (max-width:860px){.livewin .lpchar:not([hidden]){display:none}}
 .lpqobj li>span{flex:1}
 .lpqloc{flex:none;margin-left:auto;font:inherit;font-size:11.5px;letter-spacing:.04em;padding:2px 9px;border-radius:5px;border:1px solid var(--line);background:#1b1c1f;color:var(--bone);cursor:pointer}
@@ -497,6 +509,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
       <button class="btn ghost" id="backupBtn">Backup</button>
     </div>
     <button class="btn ghost applive" id="liveBtn" title="Show the live map, quests and shrines for the character you're playing">▶ Live Play</button>
+    <button class="btn ghost lpback" id="lpBack" title="Back to your characters and shrines">← Tracker</button>
     <button class="btn ghost appreload" id="appReload" title="Reload GrimTracker and check for updates" aria-label="Reload and check for updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   </div>
 </header>
@@ -601,7 +614,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
 <main id="liveView" hidden>
   <section class="lphead">
     <div><div class="lplabel">Live Play</div><h2 id="lpArea">Loading…</h2><div class="lpsub" id="lpSub"></div></div>
-    <div class="lpctl"><button type="button" class="btn sm ghost" id="lpBack" title="Back to your characters and shrines">← Tracker</button><select id="lpPick" aria-label="Choose an area"></select><button type="button" class="btn sm" id="lpAuto" hidden>Follow my character</button></div>
+    <div class="lpctl"><select id="lpPick" aria-label="Choose an area"></select><button type="button" class="btn sm" id="lpAuto" hidden>Follow my character</button></div>
   </section>
   <p class="note lpstatus" id="lpStatus"></p>
   <section class="lpgrid">
@@ -1862,8 +1875,8 @@ const LivePlay=(()=>{
     if(!c){box.hidden=true;box.dataset.h="";return}
     const dv=devo(c),dp=dv.total;
     const stat=(label,val,pct,gold)=>`<div class="card stat"><div class="label">${label}</div><div class="val">${val}</div><div class="bar${gold?" gold":""}"><i style="width:${Math.min(100,pct)}%"></i></div></div>`;
-    const html=`<div class="card charcard${c.status==="fallen"?" dead":""}"><div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div style="min-width:0"><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span></div><div class="meta">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}${c.cls?" · "+esc(c.cls):""}</div>${c.snap?mastChips(c.snap.masteries):""}</div></div>`+
-      stat("Campaign devotion",dv.camp,dv.camp/CAP*100)+stat("Crucible devotion",dv.cruc,dv.cruc/CAP*100)+stat("Total devotion",`${dp}<span> / ${CAP}</span>`,dp/CAP*100,true);
+    const html=`<div class="card charcard${c.status==="fallen"?" dead":""}"><div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div style="min-width:0"><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span></div><div class="meta">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}${c.cls?`<span class="lpcls${c.snap&&c.snap.masteries&&c.snap.masteries.length?" haschips":""}"> · ${esc(c.cls)}</span>`:""}</div>${c.snap?mastChips(c.snap.masteries):""}</div></div>`+
+      stat('Campaign<span class="lpdv"> devotion</span>',dv.camp,dv.camp/CAP*100)+stat('Crucible<span class="lpdv"> devotion</span>',dv.cruc,dv.cruc/CAP*100)+stat('Total<span class="lpdv"> devotion</span>',`${dp}<span> / ${CAP}</span>`,dp/CAP*100,true);
     if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}box.hidden=false}
 
   /* Locate: match an objective's text to a named place on the Grimtools map (people, bosses, rifts, areas) */
