@@ -1739,7 +1739,7 @@ const LivePlay=(()=>{
   const normRegion=r=>{r=String(r||"").toLowerCase().replace(/\\/g,"/");if(LV[r])return r;if(LV["levels/"+r])return "levels/"+r;
     const base=r.split("/").pop().replace(/\.lvl$/,"");return Object.keys(LV).find(k=>k.split("/").pop().replace(/\.lvl$/,"")===base)||null};
   let liveSrc="",liveRegion="",gameMsg="";
-  let pendArea="",pendN=0,lastLevel="";
+  let pendArea="",pendN=0,lastLevel="",prevArea="";
   async function fromGame(){
     try{const w=await(await appFetch("/api/where")).json();
       if(!w.ok){gameMsg=w.error||"";return false}
@@ -1758,7 +1758,8 @@ const LivePlay=(()=>{
         // (or a rough position reading) doesn't bounce the map back and forth
         if(st.auto&&a.id!==st.area){const cur=st.area&&GT.areas[st.area];
           if(pendArea===a.id)pendN++;else{pendArea=a.id;pendN=1}
-          if(!cur||cur.map!==a.map||pendN>=3){st.area=a.id;pendArea="";pendN=0;keep();draw()}}else{pendArea="";pendN=0}}
+          // going straight back to the area you just left takes longer to confirm (border walking)
+          if(!cur||cur.map!==a.map||pendN>=(a.id===prevArea?6:3)){prevArea=st.area;st.area=a.id;pendArea="";pendN=0;keep();draw()}}else{pendArea="";pendN=0}}
       lastLevel=f;liveSrc="game";lastData=Date.now();drawShrines();return true}catch(e){gameMsg=e.message;return false}}
 
   /* which character is being played: the one whose fog file changed last */
