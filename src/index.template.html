@@ -61,6 +61,10 @@ main{max-width:1400px;margin:0 auto;padding:18px 20px 60px}
 .charcard .sig .skull{display:block;width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 2px 3px #000)}
 .charcard.dead .sig svg{color:#9a9a9a}
 .charcard.dead .sig{border-color:#555;background:#1c1c1c;color:#888}
+.charcard.dead .sig .skull{filter:grayscale(1) brightness(.7) drop-shadow(0 2px 3px #000)}
+.charcard.dead .mast span{--c:#5f5f5f!important;color:#9c9c9c}
+.charcard.dead .mast span i{color:#8a8a8a}
+.charcard .meta .lvl{color:#fff;font-size:1.15em;font-weight:600}
 .charcard .nm{font-family:Cinzel;font-size:22px;color:var(--bone);line-height:1.25}
 .charcard .meta{color:var(--muted);font-size:15.5px;margin-top:2px}
 .charwrap{position:relative;min-width:0;display:flex}.charwrap>.charcard{flex:1;min-width:0}
@@ -925,7 +929,7 @@ const MCOL={"01":"#b8402e","02":"#e0862a","03":"#9152c4","04":"#3f9a62","05":"#3
 const mastChips=(ms,big)=>ms&&ms.length?`<div class="mast${big?" big":""}">${ms.map(m=>`<span style="--c:${MCOL[m.id]||"#8a8a8a"}">${esc(m.name)}<i>${big?"Level ":""}${m.level}</i></span>`).join("")}</div>`:"";
 // a character card's contents (the main page card, and each card in the character switcher)
 function charCardInner(c,buttons){
-  return `<div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span>${c.link?' <span class="tag sync" title="Updated from your save files">SYNCED</span>':""}</div><div class="meta">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}${c.cls?" · "+esc(c.cls):""}</div>${c.snap?mastChips(c.snap.masteries):""}${buttons&&c.snap?`<div class="charbtns"><button class="btn sm" data-stats="${c.id}">View stats</button>${c.snap.gear?`<button class="btn sm" data-gear="${c.id}">View gear</button>`:""}</div>`:""}</div>`}
+  return `<div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span>${c.link?' <span class="tag sync" title="Updated from your save files">SYNCED</span>':""}</div><div class="meta"><span class="lvl">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}</span>${c.cls?" · "+esc(c.cls):""}</div>${c.snap?mastChips(c.snap.masteries):""}${buttons&&c.snap?`<div class="charbtns"><button class="btn sm" data-stats="${c.id}">View stats</button>${c.snap.gear?`<button class="btn sm" data-gear="${c.id}">View gear</button>`:""}</div>`:""}</div>`}
 function openCharPop(){
   const pop=$("#charPop"),real=S.chars.filter(x=>!x.sample);
   // living characters first, then the fallen; highest level first within each
@@ -1903,7 +1907,7 @@ const LivePlay=(()=>{
     if(!c){box.hidden=true;box.dataset.h="";return}
     const dv=devo(c),dp=dv.total;
     const stat=(label,val,pct,gold)=>`<div class="card stat"><div class="label">${label}</div><div class="val">${val}</div><div class="bar${gold?" gold":""}"><i style="width:${Math.min(100,pct)}%"></i></div></div>`;
-    const html=`<div class="card charcard${c.status==="fallen"?" dead":""}"><div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div style="min-width:0"><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span></div><div class="meta">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}${c.cls?`<span class="lpcls${c.snap&&c.snap.masteries&&c.snap.masteries.length?" haschips":""}"> · ${esc(c.cls)}</span>`:""}</div>${c.snap?mastChips(c.snap.masteries):""}</div></div>`+
+    const html=`<div class="card charcard${c.status==="fallen"?" dead":""}"><div class="sig"${c.hc?' title="Hardcore"':""}>${c.hc?SKULL:esc(c.name[0]||"?").toUpperCase()}</div><div style="min-width:0"><div class="nm">${esc(c.name)} <span class="badge ${c.status==="fallen"?"dead":"alive"}">${c.status==="fallen"?"Fallen":"Alive"}</span></div><div class="meta"><span class="lvl">Level ${c.status==="fallen"?c.deathLevel||c.level:c.level}</span>${c.cls?`<span class="lpcls${c.snap&&c.snap.masteries&&c.snap.masteries.length?" haschips":""}"> · ${esc(c.cls)}</span>`:""}</div>${c.snap?mastChips(c.snap.masteries):""}</div></div>`+
       stat('Campaign<span class="lpdv"> devotion</span>',dv.camp,dv.camp/CAP*100)+stat('Crucible<span class="lpdv"> devotion</span>',dv.cruc,dv.cruc/CAP*100)+stat('Total<span class="lpdv"> devotion</span>',`${dp}<span> / ${CAP}</span>`,dp/CAP*100,true);
     if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}box.hidden=false}
 
