@@ -496,7 +496,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
       <a class="btn red" id="hallLink" href="#fallen">† Hall of the Fallen <span class="hc" id="hallCount"></span></a>
       <button class="btn ghost" id="backupBtn">Backup</button>
     </div>
-    <button class="btn ghost applive" id="liveBtn" title="Open Live Play in its own window, e.g. on a second monitor">▶ Live Play</button>
+    <button class="btn ghost applive" id="liveBtn" title="Show the live map, quests and shrines for the character you're playing">▶ Live Play</button>
     <button class="btn ghost appreload" id="appReload" title="Reload GrimTracker and check for updates" aria-label="Reload and check for updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   </div>
 </header>
@@ -601,7 +601,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-
 <main id="liveView" hidden>
   <section class="lphead">
     <div><div class="lplabel">Live Play</div><h2 id="lpArea">Loading…</h2><div class="lpsub" id="lpSub"></div></div>
-    <div class="lpctl"><select id="lpPick" aria-label="Choose an area"></select><button type="button" class="btn sm" id="lpAuto" hidden>Follow my character</button></div>
+    <div class="lpctl"><button type="button" class="btn sm ghost" id="lpBack" title="Back to your characters and shrines">← Tracker</button><select id="lpPick" aria-label="Choose an area"></select><button type="button" class="btn sm" id="lpAuto" hidden>Follow my character</button></div>
   </section>
   <p class="note lpstatus" id="lpStatus"></p>
   <section class="lpgrid">
@@ -1033,8 +1033,8 @@ function editEpitaph(id){
   inp.onblur=()=>done(true);
 }
 function route(){
-  const fallen=location.hash==="#fallen",live=location.hash==="#live";
-  $("#liveView").hidden=!live;
+  const fallen=location.hash==="#fallen",live=location.hash==="#live"&&!!APP;
+  $("#liveView").hidden=!live;document.documentElement.classList.toggle("livewin",live);
   if(live){$("#trackerView").hidden=true;$("#fallenView").hidden=true;$("#charbar").hidden=true;$("#hallLink").hidden=true;$("#backLink").hidden=true;
     document.title="Live Play · GrimTracker";if(APP)setTimeout(()=>LivePlay.start());return}
   $("#trackerView").hidden=fallen;$("#fallenView").hidden=!fallen;
@@ -1776,6 +1776,7 @@ const LivePlay=(()=>{
     watch=out}
   function pickWatch(){const list=st.pin?watch.filter(w=>w.char.id===st.char):watch;return list.sort((a,b)=>b.mtime-a.mtime)[0]||null}
   async function tick(){
+    if($("#liveView").hidden)return;   // not on the Live Play screen: don't read the game
     try{
       if(Date.now()-scanT>30000){scanT=Date.now();try{const x=appXhr("/api/state");if(x&&x.status===200)Object.assign(S,JSON.parse(x.responseText))}catch(e){}await scanChars()}
       const live=await fromGame();
@@ -2020,10 +2021,10 @@ const LivePlay=(()=>{
     const li=e.target.closest("[data-lpobj]");if(li){setScale(1);shownMap="";shownView=null;$("#lpMap").src=GTMAP+"objects/"+NUM(li.dataset.lpobj);$("#lpMap").dataset.src=""}};
   return{start};
 })();
-const LIVEWIN=location.hash==="#live";
-if(LIVEWIN){document.documentElement.classList.add("livewin");if(APP)LivePlay.start()}
-else if(APP)AppMode.start();else{Sync.resume();Game.resume()}
-$("#liveBtn").onclick=()=>{const w=window.open(location.pathname+"#live","gtlive","popup=yes,width=1280,height=960");if(w)w.focus();else location.hash="live"};
+if(APP)AppMode.start();else{Sync.resume();Game.resume()}
+// Live Play is a screen of the app: switch to it and back without leaving the window
+$("#liveBtn").onclick=()=>{location.hash="live"};
+$("#lpBack").onclick=()=>{location.hash=""};
 </script>
 </body>
 </html>
